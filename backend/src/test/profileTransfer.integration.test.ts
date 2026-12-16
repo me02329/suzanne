@@ -45,13 +45,39 @@ describe('transfert de profil (ADR 0012)', () => {
     const payload = await exportOf(u.id);
     await api.delete(`/api/users/${u.id}`).expect(200);
 
-    const res = await api.post('/api/profiles/import').send({ payload }).expect(201);
+    const res = await api.post('/api/profiles/import').send({ payload, verify: true }).expect(201);
     expect(res.body).toMatchObject({ created: true, user: { uid: u.uid, name: 'Bruno' } });
     const after = await check(res.body.user.id);
     expect(covers(after, before)).toBe(true);
     // Pas de compte « Compte courant » ni de catégories par défaut ajoutés en plus.
     expect(after.uids.accounts!.length).toBe(before.uids.accounts!.length);
     expect(after.uids.categories!.length).toBe(before.uids.categories!.length);
+  });
+
+  it('bloque une opération divergente malgré des UID identiques et annule la fusion', async () => {
+    const user = await profileWithData('Conflit');
+    const payload = await exportOf(user.id);
+    payload.transactions[0].lines[0].amount *= 2;
+    payload.tags.push({ name: 'À annuler', color: '#123456' });
+    await api.post('/api/profiles/import').send({ payload, verify: true }).expect(409);
+    expect(await db.tag.count({ where: { user_id: user.id, name: 'À annuler' } })).toBe(0);
+  });
+
+  it('refuse de retirer une source modifiée après export', async () => {
+    const user = await profileWithData('Modification');
+    const payload = await exportOf(user.id);
+    const { body } = await api.post('/api/profiles/import').send({ payload, verify: true }).expect(200);
+    await db.transaction.update({ where: { id: payload.transactions[0].id }, data: { description: 'Modifiée' } });
+    await api.post(`/api/users/${user.id}/complete-transfer`).send({ digest: body.digest }).expect(409);
+    expect(await db.user.findUnique({ where: { id: user.id } })).not.toBeNull();
+  });
+
+  it('retire la source inchangée uniquement après vérification', async () => {
+    const user = await profileWithData('Déplacement');
+    const payload = await exportOf(user.id);
+    const { body } = await api.post('/api/profiles/import').send({ payload, verify: true }).expect(200);
+    await api.post(`/api/users/${user.id}/complete-transfer`).send({ digest: body.digest }).expect(200);
+    expect(await db.user.findUnique({ where: { id: user.id } })).toBeNull();
   });
 
   it('fusion : un second transfert du même profil ne crée aucun doublon', async () => {
@@ -75,9 +101,20 @@ describe('transfert de profil (ADR 0012)', () => {
     expect(res.body.user).toMatchObject({ id: fresh.id, uid: source.uid, name: 'Moi' });
     const users = (await api.get('/api/users').expect(200)).body as Array<{ name: string }>;
     expect(users.filter((x) => x.name.startsWith('Moi'))).toHaveLength(1);
-    // Catégories par défaut du profil vierge + celles importées : fusionnées par nom.
+    // Les catégories importées conservent leurs identités.
     const names = (await api.get(`/api/users/${fresh.id}/categories`).expect(200)).body.map((c: { name: string; type: string }) => `${c.type}:${c.name}`);
     expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('ne reprend pas un homonyme dont seul le solde initial a été renseigné', async () => {
+    const source = await profileWithData('Solde');
+    const payload = await exportOf(source.id);
+    await api.delete(`/api/users/${source.id}`).expect(200);
+    const fresh = (await api.post('/api/users').send({ name: 'Solde' }).expect(201)).body;
+    await db.account.updateMany({ where: { user_id: fresh.id }, data: { initial_balance: 200 } });
+    const res = await api.post('/api/profiles/import').send({ payload, verify: true }).expect(201);
+    expect(res.body.user.name).toBe('Solde (2)');
+    expect((await db.user.findUniqueOrThrow({ where: { id: fresh.id } })).uid).toBe(fresh.uid);
   });
 
   it('homonyme avec des données : profil importé sous un nom suffixé, rien n’est mélangé', async () => {

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { AccountType, AlertType, AssetClass, type Prisma } from '@prisma/client';
-import { prisma, prismaBase } from '../prisma.js';
+import { prismaBase } from '../prisma.js';
 import { HttpError } from '../middleware/errors.js';
 import { round2 } from './money.js';
 import { LINES_ORDERED } from './ledger.js';
@@ -79,7 +79,7 @@ const day = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : 
 // Export
 // ---------------------------------------------------------------------------
 
-export async function buildExportPayload(user_id: number, entities: readonly ExportEntity[], from: string | null, to: string | null) {
+export async function buildExportPayload(user_id: number, entities: readonly ExportEntity[], from: string | null, to: string | null, prisma: Prisma.TransactionClient = prismaBase) {
   const want = new Set(entities);
   const dateRange = from || to ? {
     ...(from ? { gte: new Date(`${from}T00:00:00.000Z`) } : {}),
@@ -109,7 +109,7 @@ export async function buildExportPayload(user_id: number, entities: readonly Exp
     want.has('transactions') ? prisma.transaction.findMany({
       // Les mouvements d'espèces des ordres (kind=trade) sont dérivés des
       // ordres : régénérés à l'import, pas exportés.
-      where: { user_id, kind: { not: 'trade' }, ...(dateRange ? { date: dateRange } : {}) },
+      where: { user_id, deleted_at: null, kind: { not: 'trade' }, ...(dateRange ? { date: dateRange } : {}) },
       include: { tags: { include: { tag: true } }, lines: LINES_ORDERED },
       orderBy: [{ date: 'asc' }, { id: 'asc' }],
     }) : none,
@@ -132,9 +132,18 @@ export async function buildExportPayload(user_id: number, entities: readonly Exp
 
   // Pièces jointes : seulement celles des transactions exportées (et vivantes).
   const exportedTxIds = transactions.map((t) => t.id);
-  const attachments = want.has('attachments') && exportedTxIds.length > 0
-    ? await prisma.attachment.findMany({ where: { user_id, transaction_id: { in: exportedTxIds } }, orderBy: { id: 'asc' } })
-    : [];
+  // Ne pas garder tous les binaires en mémoire en plus du JSON en base64.
+  const attachments = [];
+  if (want.has('attachments') && exportedTxIds.length > 0) {
+    const ids = await prisma.attachment.findMany({
+      where: { user_id, transaction_id: { in: exportedTxIds } }, select: { id: true }, orderBy: { id: 'asc' },
+    });
+    for (const { id } of ids) {
+      const file = await prisma.attachment.findFirstOrThrow({ where: { id, user_id } });
+      const { data, ...metadata } = file;
+      attachments.push({ ...metadata, data_base64: Buffer.from(data).toString('base64') });
+    }
+  }
 
   return {
     app: 'suzanne',
@@ -191,7 +200,7 @@ export async function buildExportPayload(user_id: number, entities: readonly Exp
     })),
     alerts: alerts.map((a) => ({ ...a, account_name: refAccount(a.account_id) })),
     import_mappings: importMappings,
-    attachments: attachments.map(({ data, ...a }) => ({ ...a, data_base64: Buffer.from(data).toString('base64') })),
+    attachments,
     global_budgets: globalBudgets,
     sinking_funds: sinkingFunds.map((fund) => ({ ...fund, category_ref: refCategory(fund.category_id) })),
   };
@@ -274,14 +283,16 @@ class MultiIndex {
   }
 }
 
+export const importOptions = { maxWait: 10_000, timeout: 5 * 60_000 };
+
 export async function importPayload(user_id: number, payload: BackupPayload): Promise<ImportSummary> {
   return prismaBase.$transaction(
     (tx) => importInTransaction(tx, user_id, payload),
-    { maxWait: 10_000, timeout: 5 * 60_000 },
+    importOptions,
   );
 }
 
-async function importInTransaction(db: Prisma.TransactionClient, user_id: number, payload: BackupPayload): Promise<ImportSummary> {
+export async function importInTransaction(db: Prisma.TransactionClient, user_id: number, payload: BackupPayload): Promise<ImportSummary> {
   const summary: ImportSummary = {
     institutions: counter(), accounts: counter(), categories: counter(), rules: counter(), tags: counter(), tag_rules: counter(),
     recurring: counter(), transactions: counter(), budgets: { ...counter(), updated: 0 }, goals: counter(),
@@ -303,7 +314,7 @@ async function importInTransaction(db: Prisma.TransactionClient, user_id: number
   // été renommé ou modifié depuis) ; inconnu = on crée en le conservant ; connu
   // d'un AUTRE profil (copie de sauvegarde entre profils) = nouvelle identité.
   // Une opération mise à la corbeille depuis reste en corbeille.
-  type UidModel = 'tag' | 'institution' | 'account' | 'category' | 'recurringTransaction' | 'transaction' | 'savingsGoal';
+  type UidModel = 'tag' | 'institution' | 'account' | 'category' | 'recurringTransaction' | 'transaction' | 'savingsGoal' | 'bill' | 'holding' | 'sinkingFund';
   const uidLookup = async (model: UidModel, rawUid: unknown): Promise<{ reuseId?: number; createUid?: string }> => {
     if (typeof rawUid !== 'string' || !UUID_RE.test(rawUid)) return {};
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -773,12 +784,14 @@ async function importInTransaction(db: Prisma.TransactionClient, user_id: number
     const start_date = parseDay(raw.start_date);
     const frequency = String(raw.frequency ?? 'monthly');
     if (!n || !start_date || !BILL_FREQUENCIES.has(frequency)) { summary.bills.skipped += 1; continue; }
-    let id = billsByName.get(n);
+    const hit = await uidLookup('bill', raw.uid);
+    let id = hit.reuseId ?? billsByName.get(n);
     if (id) summary.bills.reused += 1;
     else {
       id = (await db.bill.create({
         data: {
           user_id,
+          ...withUid(hit),
           name: n,
           amount_min: round2(num(raw.amount_min)),
           amount_max: round2(num(raw.amount_max)),
@@ -828,11 +841,15 @@ async function importInTransaction(db: Prisma.TransactionClient, user_id: number
     const symbol = String(raw.symbol ?? '').trim().toUpperCase().slice(0, 40);
     if (!account_id || !symbol) { summary.holdings.skipped += 1; continue; }
     const asset_class = ASSET_CLASSES.has(String(raw.asset_class)) ? raw.asset_class as AssetClass : 'equity';
-    let holding = await db.holding.findUnique({ where: { account_id_symbol: { account_id, symbol } }, include: { orders: true } });
+    const hit = await uidLookup('holding', raw.uid);
+    let holding = await db.holding.findUnique({
+      where: hit.reuseId ? { id: hit.reuseId } : { account_id_symbol: { account_id, symbol } },
+      include: { orders: true },
+    });
     if (holding) summary.holdings.reused += 1;
     else {
       holding = await db.holding.create({
-        data: { user_id, account_id, symbol, name: name(raw.name) || symbol, asset_class, currency: String(raw.currency ?? 'EUR').toUpperCase().slice(0, 3) },
+        data: { user_id, ...withUid(hit), account_id, symbol, name: name(raw.name) || symbol, asset_class, currency: String(raw.currency ?? 'EUR').toUpperCase().slice(0, 3) },
         include: { orders: true },
       });
       summary.holdings.created += 1;
@@ -912,10 +929,12 @@ async function importInTransaction(db: Prisma.TransactionClient, user_id: number
     const start_month = String(raw.start_month ?? '');
     const target_amount = round2(num(raw.target_amount));
     if (!n || !/^\d{4}-\d{2}$/.test(start_month) || !(target_amount > 0)) { summary.sinking_funds.skipped += 1; continue; }
-    if (fundsByName.has(n)) { summary.sinking_funds.reused += 1; continue; }
+    const hit = await uidLookup('sinkingFund', raw.uid);
+    if (hit.reuseId || fundsByName.has(n)) { summary.sinking_funds.reused += 1; continue; }
     await db.sinkingFund.create({
       data: {
         user_id,
+        ...withUid(hit),
         name: n,
         category_id: resolveCategory(raw.category_id, raw.category_ref),
         target_amount,
@@ -929,6 +948,8 @@ async function importInTransaction(db: Prisma.TransactionClient, user_id: number
   }
 
   // --- Pièces jointes -------------------------------------------------------
+  // Chaque exemplaire ne peut couvrir qu'une occurrence de la sauvegarde.
+  const consumedByTransaction = new Map<number, number[]>();
   for (const raw of payload.attachments ?? []) {
     const transaction_id = resolveTx(num(raw.transaction_id, -1));
     const filename = String(raw.filename ?? '').slice(0, 255);
@@ -938,9 +959,22 @@ async function importInTransaction(db: Prisma.TransactionClient, user_id: number
       summary.attachments.skipped += 1;
       continue;
     }
-    const duplicate = await db.attachment.findFirst({ where: { user_id, transaction_id, filename, size: data.length }, select: { id: true } });
-    if (duplicate) { summary.attachments.reused += 1; continue; }
-    await db.attachment.create({ data: { user_id, transaction_id, filename, mime_type, size: data.length, data } });
+    const consumed = consumedByTransaction.get(transaction_id) ?? [];
+    consumedByTransaction.set(transaction_id, consumed);
+    const duplicate = await db.attachment.findFirst({
+      where: { user_id, transaction_id, filename, mime_type, size: data.length, data, id: { notIn: consumed } },
+      select: { id: true },
+    });
+    if (duplicate) {
+      consumed.push(duplicate.id);
+      summary.attachments.reused += 1;
+      continue;
+    }
+    const created = await db.attachment.create({
+      data: { user_id, transaction_id, filename, mime_type, size: data.length, data },
+      select: { id: true },
+    });
+    consumed.push(created.id);
     summary.attachments.created += 1;
   }
 

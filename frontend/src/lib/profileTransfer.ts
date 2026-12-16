@@ -121,10 +121,10 @@ export async function transferProfile(deps: TransferDeps, req: TransferRequest):
   step('import');
   // Corps construit autour du texte exporté, sans le décoder puis le réencoder :
   // un gros profil n'existe ainsi qu'en un exemplaire de plus en mémoire.
-  const imported = await call<{ user: { id: number }; created: boolean }>(deps, to, '/api/profiles/import', {
+  const imported = await call<{ user: { id: number }; created: boolean; digest?: string }>(deps, to, '/api/profiles/import', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: `{"payload":${text}}`,
+    body: `{"payload":${text},"verify":true}`,
   });
 
   step('verify');
@@ -138,8 +138,9 @@ export async function transferProfile(deps: TransferDeps, req: TransferRequest):
   }
 
   if (mode === 'move') {
+    if (!imported.digest) throw new TransferError('Destination trop ancienne pour vérifier le contenu. L’original est conservé.');
     step('delete');
-    const removed = await deps.fetchFrom(from, `/api/users/${user.id}`, { method: 'DELETE' });
+    const removed = await deps.fetchFrom(from, `/api/users/${user.id}/complete-transfer`, json({ digest: imported.digest }));
     if (!removed.ok) throw new TransferError(`Copie réussie, mais l’original n’a pas pu être retiré : ${await errorOf(removed)}`);
   }
   return { userId: imported.user.id, created: imported.created };

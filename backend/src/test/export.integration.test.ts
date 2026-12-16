@@ -93,6 +93,30 @@ async function fullExport(user_id: number) {
 }
 
 describe('sauvegarde complète', () => {
+  it('vérifie un profil complet après changement des identifiants locaux', async () => {
+    const source = await seedFullUser('Profil complet');
+    await db.sinkingFund.create({ data: {
+      user_id: source.user_id, name: 'Vacances', target_amount: 750, period_months: 6, start_month: '2026-01',
+    } });
+    const payload = await fullExport(source.user_id);
+    await api.delete(`/api/users/${source.user_id}`).expect(200);
+    await api.post('/api/profiles/import').send({ payload, verify: true }).expect(201);
+  });
+
+  it('préserve les justificatifs homonymes et leur multiplicité après deux imports', async () => {
+    const source = await seedFullUser('Origine');
+    const payload = await fullExport(source.user_id);
+    const file = payload.attachments[0];
+    payload.attachments.push({ ...file, id: file.id + 1, data_base64: 'QUFB' }, { ...file, id: file.id + 2 });
+    const target = await createUser('Cible');
+    for (let i = 0; i < 2; i++) {
+      await api.post(`/api/users/${target}/import.json`).send({ payload }).expect(200);
+      const restored = await fullExport(target);
+      expect(restored.attachments.map((a: { data_base64: string }) => a.data_base64).sort())
+        .toEqual([file.data_base64, file.data_base64, 'QUFB'].sort());
+    }
+  });
+
   it('restaure toutes les entités et tous les champs sur un profil vierge', async () => {
     const source = await seedFullUser('Source');
     const payload = await fullExport(source.user_id);

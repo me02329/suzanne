@@ -32,17 +32,17 @@ describe('transferProfile', () => {
     const { deps, calls, saved } = fakeDeps({
       'server POST /api/profiles/import': (init) => {
         const body = JSON.parse(String(init?.body)) as { payload?: unknown };
-        return body.payload ? ok({ user: { id: 9 }, created: true }, 201)() : ok({ error: 'invalide' }, 400)();
+        return body.payload ? ok({ user: { id: 9 }, created: true, digest: "empreinte" }, 201)() : ok({ error: 'invalide' }, 400)();
       },
       'phone GET /api/users/3/export.json': ok({ version: 3, user: { uid: 'u' } }),
       'phone GET /api/users/3/transfer-check': ok(check(['a', 'b'], 2)),
       'server GET /api/users/9/transfer-check': ok(check(['a', 'b', 'c'], 2)),
-      'phone DELETE /api/users/3': ok({ ok: true }),
+      'phone POST /api/users/3/complete-transfer': ok({ ok: true }),
     });
     const result = await transferProfile(deps, { from: 'phone', to: 'server', user, mode: 'move' });
     expect(result).toEqual({ userId: 9, created: true });
     expect(saved[0]).toMatch(/^suzanne-elise-avant-transfert-\d{4}-\d{2}-\d{2}\.json$/);
-    expect(calls.at(-1)).toBe('phone DELETE /api/users/3');
+    expect(calls.at(-1)).toBe('phone POST /api/users/3/complete-transfer');
   });
 
   it('ne supprime rien si la destination est incomplète', async () => {
@@ -53,7 +53,18 @@ describe('transferProfile', () => {
       'phone GET /api/users/1/transfer-check': ok(check(['a'])),
     });
     await expect(transferProfile(deps, { from: 'server', to: 'phone', user, mode: 'move' })).rejects.toThrow(/original est conservé/);
-    expect(calls.some((c) => c.includes('DELETE'))).toBe(false);
+    expect(calls.some((c) => c.includes('DELETE') || c.includes('complete-transfer'))).toBe(false);
+  });
+
+  it('refuse le déplacement vers une destination qui ne vérifie que les identifiants', async () => {
+    const { deps, calls } = fakeDeps({
+      'phone POST /api/profiles/import': ok({ user: { id: 1 }, created: false }),
+      'server GET /api/users/3/export.json': ok({ version: 3 }),
+      'server GET /api/users/3/transfer-check': ok(check(['a'])),
+      'phone GET /api/users/1/transfer-check': ok(check(['a'])),
+    });
+    await expect(transferProfile(deps, { from: 'server', to: 'phone', user, mode: 'move' })).rejects.toThrow(/original est conservé/);
+    expect(calls.some(c => c.includes('DELETE') || c.includes('complete-transfer'))).toBe(false);
   });
 
   it('sauvegarde impossible : ni import ni suppression', async () => {

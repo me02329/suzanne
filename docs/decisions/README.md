@@ -18,3 +18,4 @@ remplace (statut « remplacé par NNNN »).
 | 0010 | Comptes professionnels hors des finances personnelles |
 | 0011 | Mode « local » sur téléphone : backend exécuté dans la WebView (Prisma edge + PGlite) |
 | 0012 | Profils « serveur » ou « téléphone », et passage de l'un à l'autre |
+| 0013 | [Vérifier les données avant de retirer le profil source](0013-verification-transferts.md) |
