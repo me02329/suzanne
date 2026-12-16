@@ -176,7 +176,7 @@ Associe une limite mensuelle à une catégorie. Le suivi se base sur les transac
 
 ### Récurrents
 
-Crée les charges et revenus réguliers : loyer, abonnements, salaire, assurances. Le bouton de génération crée les transactions attendues selon la fréquence configurée. Une transaction réelle peut ensuite être liée à son récurrent.
+Crée les charges et revenus réguliers : loyer, abonnements, salaire, assurances. Le bouton de génération crée les transactions attendues sur les comptes non synchronisés. Sur un compte lié à la banque, une échéance reste en attente jusqu’au rapprochement ou à la décision de la passer. Consulte **À vérifier** pour les rapprochements ambigus. Une transaction réelle peut ensuite être liée à son récurrent.
 
 La page regroupe aussi les abonnements par cadence : hebdomadaire, mensuelle, annuelle. Cela évite de lisser artificiellement une dépense annuelle dans un mois où elle ne passe pas réellement.
 
@@ -266,7 +266,7 @@ Coche les lignes concernées dans *Transactions*, clique sur **Modifier la séle
 Non. Un transfert représente un mouvement entre tes propres comptes. Il est affiché à part et n'entre pas dans les dépenses catégorisées.
 
 **Quelle différence entre un récurrent et une facture attendue ?**
-Le récurrent **crée** des transactions à montant fixe (loyer, abonnement). La facture attendue **vérifie** que les vraies transactions arrivent, avec une fourchette pour les montants variables (électricité, eau). Les deux se complètent.
+Sur un compte non synchronisé, le récurrent **crée** des transactions à montant fixe (loyer, abonnement). La facture attendue **vérifie** que les vraies transactions arrivent, avec une fourchette pour les montants variables (électricité, eau). Les deux se complètent.
 
 **Pourquoi une facture reste-t-elle « en retard » alors que je l'ai payée ?**
 Le rapprochement se fait sur la description des dépenses du mois : vérifie que le motif de la facture (ou son nom si le motif est vide) apparaît bien dans le libellé de la transaction, et que les filtres compte/catégorie de la facture ne l'excluent pas.

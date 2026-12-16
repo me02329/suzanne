@@ -31,11 +31,15 @@ Sur un compte synchronisé, **la banque fait foi** : les opérations arrivent
 seules, avec la vraie date et le vrai montant. Suzanne évite les doublons :
 
 - une opération déjà présente (saisie à la main, import, récurrent) au même
-  montant, à quelques jours près, est **reconnue** et complétée, pas recréée ;
+  montant, à quelques jours près, peut être reconnue grâce à son libellé.
+  Les cas ambigus restent à examiner.
 - un **récurrent** sur ce compte n'invente plus l'opération d'avance : il
   **attend la banque**, puis reconnaît l'opération arrivée et la complète (sa
   catégorie ; ou, pour une mensualité de prêt, la transforme en virement vers le
-  prêt). Si rien n'arrive dans les 5 jours, l'occurrence est créée quand même ;
+  prêt). Sans confirmation, elle reste en attente, même après cinq jours.
+  Dans [À vérifier](/anomalies), examine les opérations candidates et rattache
+  celle qui convient ou passe l’échéance. Vérifie le contrat et le libellé
+  avant de transformer une sortie en virement vers un prêt.
 - un virement entre deux comptes synchronisés arrive en deux morceaux : ils sont
   **reliés** automatiquement quand le libellé le dit (« VIR… »), sinon proposés
   dans [À vérifier](/anomalies) › Virements à relier.
@@ -65,9 +69,16 @@ catégorie, doublons probables, virements à relier).
    capital restant dû en solde initial négatif).
 2. Crée un [récurrent](/recurring) de type **Virement**, depuis ton compte
    courant **vers le compte du prêt**, au montant de la mensualité.
-3. Si ton compte courant est synchronisé, le prélèvement de la banque sera
-   reconnu et deviendra ce virement : le reste dû baisse, ce n'est pas une
-   dépense.
+3. Si le prélèvement comprend des intérêts ou une assurance, ouvre **Tableau
+   d’amortissement** dans les prêts. Sélectionne le virement, la catégorie de
+   frais et la première échéance à venir. Calcule le tableau à taux fixe ou
+   importe celui de ta banque. Vérifie les dates et les montants avant activation.
+   Un CSV sans en-tête contient une ligne par mois, par exemple
+   `2027-01-05;650;120;30` pour 650 de capital, 120 d’intérêts et 30
+   d’assurance. Seuls les 650 réduisent la dette. Sans échéancier, Suzanne
+   traite le virement entier comme du capital.
+4. Après un remboursement anticipé, enregistre le virement de capital et
+   remplace le tableau par les échéances restantes du prêteur.
 
 Une mensualité déjà arrivée comme une dépense ? Menu **⋯** de l'opération ›
 **Rattacher à un prêt** (ou, depuis le prêt : **Rattacher une opération**). Tu
@@ -108,7 +119,9 @@ dépense et la rentrée dans le Journal › **Lier le remboursement**.
 
 Saisis la dépense entière, puis lie chaque remboursement reçu à cette dépense
 (ci-dessus) : ta part réelle reste dans tes dépenses. Si on ne te rembourse pas
-vite, un [tag](/tags) « à rembourser » aide à suivre.
+vite, ouvre **Remboursements attendus** dans [À vérifier](/anomalies).
+Indique le montant total à récupérer et la date prévue. Suzanne déduit les
+remboursements déjà liés. Tu peux examiner les rentrées du même montant.
 
 ### Un ticket avec plusieurs catégories (courses + maison)
 
@@ -143,6 +156,36 @@ un revenu personnel.
 | une **mensualité** et un **prêt** | menu ⋯ › Rattacher à un prêt | le reste dû baisse ; intérêts à part |
 | une **opération** et un **récurrent** | menu ⋯ › Lier à une récurrence | l'échéance est considérée comme passée |
 | deux opérations **identiques** | À vérifier › Doublons probables | supprimer la copie, ou « pas un doublon » |
+
+## Préparer le mois
+
+- Dans [À vérifier](/anomalies), trois paiements mensuels similaires peuvent
+  suggérer une charge fixe ou une facture variable. Deux mensualités au nouveau
+  tarif signalent une hausse. Les propositions restent soumises à ta validation.
+  Tu peux défaire les 100 derniers rattachements de récurrences aux opérations
+  existantes si les écritures n’ont pas changé. L’échéance reste traitée pour
+  éviter un nouveau rattachement. Cet historique reste sur l’appareil ou le
+  serveur qui a effectué le rapprochement.
+- Dans [Règles](/rules), limite une exception à un compte, un sens, une
+  fourchette de montants et ajoute un tag. La priorité la plus élevée gagne.
+- Dans [Prévisionnel](/forecast), sélectionne ton compte courant, le salaire
+  qui termine la période et ta marge de sécurité. Enregistre pour les retrouver
+  à l’accueil. Les montants estimés restent indicatifs, surtout avec peu
+  d’historique. Chaque compte est affiché dans sa devise. Le scénario habituel
+  utilise la médiane des dépenses courantes par jour parmi les trois derniers
+  mois complets, en excluant ceux sans dépenses. Le scénario prudent retient la moyenne
+  journalière la plus élevée de ces mois. Le scénario fixe exclut cette
+  estimation et les factures à montant variable.
+- Si ta carte est à débit différé, indique son compte de règlement, le jour
+  d’arrêté et le jour du prélèvement. Le règlement est un virement interne.
+  Vérifie les deux encours après une modification de date par la banque.
+- Dans [Journal](/transactions), ouvre **Dépenses partagées du foyer** et
+  indique deux participants. Les revenus saisis pour calculer le prorata ne
+  sont pas conservés. Seules les dépenses choisies entrent dans la répartition.
+  La régularisation proposée ne déclenche aucun virement.
+- Sur [l’accueil](/dashboard), consulte le bilan du mois précédent. Compare les
+  écarts, vérifie les soldes et marque le mois comme vérifié. Ce repère ne
+  bloque pas les corrections. Personnalise l’ordre et la visibilité des synthèses.
 
 ## Alertes : lesquelles poser
 
