@@ -63,7 +63,7 @@ export function useTxMenuItems() {
       { key: 'attachments', label: t('operations.attachments'), icon: <Paperclip size={16} />, onSelect: () => h.onAttachments(tx) },
       { key: 'delete', label: t('operations.delete'), icon: <Trash2 size={16} />, danger: true, onSelect: () => h.onDelete(tx) },
     );
-    return items;
+    return tx.kind === 'trade' || tx.kind === 'adjustment' ? items.filter(item => item.key !== 'link') : items;
   };
 }
 

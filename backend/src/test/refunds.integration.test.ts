@@ -21,6 +21,15 @@ async function setup() {
 }
 
 describe('remboursements : toujours dans la catégorie de la dépense', () => {
+  it('suit la catégorie du modèle lors du rattachement à une récurrence', async () => {
+    const { u, acc, transport, expense, refundLines } = await setup();
+    const rec = await api.post(`/api/users/${u}/recurring-transactions`).send({
+      account_id: acc, category_id: transport, amount: 100, type: 'expense', description: 'Bus', frequency: 'monthly', day_of_month: 2,
+    }).expect(201);
+    await api.post(`/api/users/${u}/transactions/${expense}/link-recurring`).send({ recurring_transaction_id: rec.body.id }).expect(200);
+    expect(await refundLines()).toMatchObject([{ category_id: transport, amount: 60, refund: true, refund_of_id: expense }]);
+  });
+
   it('suit le changement de catégorie de la dépense', async () => {
     const { u, transport, expense, refundLines } = await setup();
     await api.patch(`/api/users/${u}/transactions/${expense}`).send({ category_id: transport }).expect(200);

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { accountFeatures, wealthReturn, type Account, type DashboardSummary, type Transaction, type WealthHistoryPoint } from '@suzanne/shared';
 import { api } from '../../lib/api';
 import { accountsApi } from '../../lib/api-accounts';
+import { todayIso } from '../../lib/format';
 import { formatDateFr } from '../../lib/pea';
 import { localeTag } from '../../i18n';
 import '../../styles/components/wealth-return.css';
@@ -67,7 +68,7 @@ export function WealthReturnCard({ userId, accounts, summary, currency, money }:
       }
     }
     const current = summary.account_balances.filter((b) => set.has(b.account_id)).reduce((s, b) => s + b.signed_balance, 0);
-    return wealthReturn(series, flows, new Date().toISOString().slice(0, 10), current);
+    return wealthReturn(series, flows, todayIso(), current);
   }, [data, summary, invested]);
 
   if (!result || result.since == null) return null;

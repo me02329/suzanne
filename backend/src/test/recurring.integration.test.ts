@@ -64,6 +64,16 @@ describe('récurrent « virement » (mensualité de prêt)', () => {
     return { u, acc, loan, rec: rec.id as number };
   }
 
+  it('rattache le virement avec les options par défaut et conserve le montant crédité', async () => {
+    const { u, acc, loan, rec } = await loanSetup('Lien virement');
+    const tx = (await api.post(`/api/users/${u}/transactions`).send({
+      type: 'transfer', account_id: acc, to_account_id: loan, amount: 250, to_amount: 260, date: '2026-10-10',
+    }).expect(201)).body;
+    const link = await api.post(`/api/users/${u}/transactions/${tx.id}/link-recurring`)
+      .send({ recurring_transaction_id: rec, sync_category_account: true }).expect(200);
+    expect(link.body).toMatchObject({ type: 'transfer', to_account_id: loan, to_amount: 260, recurring_transaction_id: rec });
+  });
+
   it('refuse un virement sans compte d’arrivée ou vers le même compte', async () => {
     const { u, acc } = await setup('Virement invalide');
     await api.post(`/api/users/${u}/recurring-transactions`).send({ type: 'transfer', account_id: acc, amount: 10, description: 'x', frequency: 'monthly' }).expect(400);

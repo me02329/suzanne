@@ -17,6 +17,7 @@ export function RecurringLinkModal({ tx, userId, recurring, accountById, categor
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const canSync = !tx.splits?.length && !tx.refund_amount && !tx.refunds_transaction_id;
   const [busy, setBusy] = useState(false);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -44,14 +45,14 @@ export function RecurringLinkModal({ tx, userId, recurring, accountById, categor
         <label className="full">{t('operations.recurring')}
           <select name="recurring_transaction_id" defaultValue={tx.recurring_transaction_id ?? ''}>
             <option value="">{t('operations.none_2')}</option>
-            {recurring.filter((r) => r.type === tx.type || tx.type === 'transfer').map((r) => (
+            {recurring.filter((r) => r.type === tx.type).map((r) => (
               <option key={r.id} value={r.id}>{r.description} - {money(r.amount, accountById.get(r.account_id ?? -1)?.currency ?? 'EUR')}</option>
             ))}
           </select>
         </label>
-        <label className="jr-check full"><input type="checkbox" name="sync_category_account" defaultChecked /> {t('operations.sync_account_category_type')}</label>
+        <label className="jr-check full"><input type="checkbox" name="sync_category_account" disabled={!canSync} defaultChecked={canSync} /> {t('operations.sync_account_category_type')}</label>
         <label className="jr-check full"><input type="checkbox" name="sync_description" /> {t('operations.rename_like_recurring_entry')}</label>
-        <label className="jr-check full"><input type="checkbox" name="sync_amount" /> {t('operations.replace_amount_with_recurring_one')}</label>
+        <label className="jr-check full"><input type="checkbox" name="sync_amount" disabled={!canSync} /> {t('operations.replace_amount_with_recurring_one')}</label>
         <div className="jr-form-actions full">
           <span className="jr-spacer" />
           <button type="button" className="secondary" onClick={onClose}>{t('commun.cancel')}</button>

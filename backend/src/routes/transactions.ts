@@ -5,10 +5,17 @@ import { prisma, prismaBase } from '../prisma.js';
 import { asyncHandler, HttpError } from '../middleware/errors.js';
 import { createTransactionSchema, dateString, idParam, linkRecurringSchema, monthString, updateTransactionSchema } from '../lib/validation.js';
 import { resolveTagIds } from '../lib/transactionHelpers.js';
-import { buildLines, legacyView, LINES_ORDERED, linesCreateData, mergeLegacy, patchTouchesLines, resyncRefundLines, type LegacyInput } from '../lib/ledger.js';
+import { buildLines, legacyView, LINES_ORDERED, linesCreateData, mergeLegacy, patchTouchesLines, resyncRefundLines, type BuiltLines, type LegacyInput } from '../lib/ledger.js';
 import { round2 } from '../lib/money.js';
 
 export const transactionsRouter = Router();
+
+async function replaceLines(tx: Pick<typeof prisma, 'transaction' | 'transactionLine'>, user_id: number, id: number, built: BuiltLines) {
+  await tx.transactionLine.deleteMany({ where: { transaction_id: id } });
+  await tx.transactionLine.createMany({ data: linesCreateData(user_id, built).map(l => ({ ...l, transaction_id: id })) });
+  // Un remboursement suit aussi une recatégorisation par rattachement à une récurrence.
+  await resyncRefundLines(tx, user_id, [id]);
+}
 
 // Relations embarquées dans chaque opération renvoyée : lignes, tags, et les
 // remboursements (reçus sur une dépense / dépense remboursée par un revenu).
@@ -168,12 +175,7 @@ transactionsRouter.patch('/users/:user_id/transactions/:id', asyncHandler(async 
   const built = patchTouchesLines(patch) ? await buildLines(prisma, user_id, mergeLegacy(existing, patch), id) : null;
   const tagIds = body.tag_ids !== undefined ? await resolveTagIds(user_id, body.tag_ids) : null;
   const row = await prisma.$transaction(async (tx) => {
-    if (built) {
-      await tx.transactionLine.deleteMany({ where: { transaction_id: id } });
-      await tx.transactionLine.createMany({ data: linesCreateData(user_id, built).map((l) => ({ ...l, transaction_id: id })) });
-      // Dépense : ses remboursements suivent sa (nouvelle) ventilation.
-      await resyncRefundLines(tx, user_id, [id]);
-    }
+    if (built) await replaceLines(tx, user_id, id, built);
     if (tagIds) {
       await tx.transactionTag.deleteMany({ where: { transaction_id: id } });
       if (tagIds.length > 0) await tx.transactionTag.createMany({ data: tagIds.map((tag_id) => ({ transaction_id: id, tag_id })) });
@@ -201,6 +203,9 @@ transactionsRouter.post('/users/:user_id/transactions/:id/link-recurring', async
     res.status(404).json({ error: 'Not found' });
     return;
   }
+  if (existing.kind === 'trade' || existing.kind === 'adjustment') {
+    throw new HttpError(400, 'Un mouvement dérivé ou un ajustement ne peut pas être lié à une récurrence.');
+  }
   if (body.recurring_transaction_id == null) {
     const row = await prisma.transaction.update({ where: { id }, data: { recurring_transaction_id: null }, include: transactionInclude });
     res.json(serializeTransaction(row));
@@ -212,22 +217,25 @@ transactionsRouter.post('/users/:user_id/transactions/:id/link-recurring', async
     return;
   }
   const view = legacyView(existing);
+  if (recurring.type !== view.type) throw new HttpError(400, 'Choisis une récurrence du même type que cette opération.');
+  if ((body.sync_category_account || body.sync_amount) && (view.splits.length || view.refund_amount || existing.refunds_transaction_id)) {
+    throw new HttpError(400, 'Pour conserver les ventilations et remboursements, décoche la synchronisation du compte et du montant.');
+  }
+  const changedAccounts = body.sync_category_account &&
+    (recurring.account_id !== view.account_id || recurring.to_account_id !== view.to_account_id);
   const built = body.sync_category_account || body.sync_amount
     ? await buildLines(prisma, user_id, {
         type: body.sync_category_account ? recurring.type : view.type,
         amount: body.sync_amount ? recurring.amount : view.amount,
         account_id: body.sync_category_account ? recurring.account_id : view.account_id,
-        to_account_id: body.sync_category_account ? null : view.to_account_id,
-        to_amount: body.sync_category_account || body.sync_amount ? null : view.to_amount,
+        to_account_id: body.sync_category_account ? recurring.to_account_id : view.to_account_id,
+        to_amount: changedAccounts || (body.sync_amount && recurring.amount !== view.amount) ? null : view.to_amount,
         category_id: body.sync_category_account ? recurring.category_id : view.category_id,
         date: existing.date.toISOString().slice(0, 10),
       }, id)
     : null;
   const row = await prisma.$transaction(async (tx) => {
-    if (built) {
-      await tx.transactionLine.deleteMany({ where: { transaction_id: id } });
-      await tx.transactionLine.createMany({ data: linesCreateData(user_id, built).map((l) => ({ ...l, transaction_id: id })) });
-    }
+    if (built) await replaceLines(tx, user_id, id, built);
     return tx.transaction.update({
       where: { id },
       data: {

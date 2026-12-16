@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { buildPyramid, type Account, type DashboardSummary, type HoldingsValuation, type Institution, type PyramidResult } from '@suzanne/shared';
+import { currentMonthIso } from './format';
 import { api } from './api';
 
 /** Dépenses mensuelles moyennes : les mois passés de la courbe sur 12 mois. */
 export function averageMonthlyExpenses(summary: DashboardSummary | null): number | null {
-  const current = new Date().toISOString().slice(0, 7);
+  const current = currentMonthIso();
   const months = (summary?.monthly_cashflow ?? []).filter((m) => m.month < current && m.expenses > 0);
   return months.length > 0 ? months.reduce((s, m) => s + m.expenses, 0) / months.length : null;
 }
