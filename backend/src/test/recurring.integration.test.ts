@@ -92,6 +92,18 @@ describe('récurrent « virement » (mensualité de prêt)', () => {
     if (stats.totals?.expenses != null) expect(stats.totals.expenses).toBe(0);
   });
 
+  it('ne rattache pas un autre prêt de même montant sur un mot générique', async () => {
+    const { u, acc } = await loanSetup('Autre prêt');
+    await linkToBank(u, acc);
+    const bank = (await api.post(`/api/users/${u}/transactions`).send({
+      type: 'expense', amount: 250, date: '2026-10-12', account_id: acc, description: 'PRLV PRET HABITATION',
+    }).expect(201)).body.id;
+    expect(await generateDueRecurringTransactions(u, day('2026-10-20'))).toBe(0);
+    const tx = await prisma.transaction.findUniqueOrThrow({ where: { id: bank } });
+    expect(tx.recurring_transaction_id).toBeNull();
+    expect(tx.kind).toBe('standard');
+  });
+
   it('compte synchronisé : la sortie apportée par la banque devient le virement', async () => {
     const { u, acc, loan, rec } = await loanSetup('Virement banque');
     await linkToBank(u, acc);
@@ -120,6 +132,12 @@ describe('récurrent « virement » (mensualité de prêt)', () => {
     expect(rows.find(t=>!t.recurring_transaction_id)?.lines[0]?.amount).toBe(-40);
     const payload = (await api.get(`/api/users/${u}/export.json`).expect(200)).body;
     expect(payload.planning).toEqual([item]);
+    const payment=rows.find(t=>t.recurring_transaction_id===rec)!;
+    await api.post(`/api/users/${u}/automations/${payment.id}/undo`).expect(200);
+    const reverted=await occurrences(u);
+    expect(reverted).toHaveLength(1);
+    expect(reverted[0]).toMatchObject({recurring_transaction_id:null,lines:[{amount:-250}]});
+    await api.post(`/api/users/${u}/automations/${payment.id}/undo`).expect(404);
     await api.delete(`/api/users/${u}`).expect(200);
     await api.post('/api/profiles/import').send({payload,verify:true}).expect(201);
   });

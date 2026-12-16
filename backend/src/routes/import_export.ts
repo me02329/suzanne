@@ -1,3 +1,6 @@
+import { readPlan } from '../lib/planning.js';
+import { samePayee } from '../lib/matching.js';
+import type { PlanKind } from '@suzanne/shared';
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import type { Prisma } from '@prisma/client';
@@ -230,8 +233,10 @@ async function recurringProjections(user_id: number, account_id: number | null, 
       user_id,
       kind: 'standard',
       recurring_transaction_id: { not: null },
+      import_fingerprint: null, cleared: false,
+      refunds_transaction_id: null, refund_lines: { none: {} }, refunded_by: { none: {} },
       date: { gte: new Date(dates[0]! - pad), lte: new Date(dates[dates.length - 1]! + pad) },
-      lines: { some: { account_id } },
+      lines: { some: { account_id, refund: false, refund_of_id: null } },
     },
     select: { id: true, date: true, description: true, recurring_transaction_id: true, lines: { select: { amount: true } }, recurring_transaction: { select: { description: true, amount: true, category_id: true } } },
   });
@@ -244,6 +249,25 @@ async function recurringProjections(user_id: number, account_id: number | null, 
 
 export async function dedupeAndInsert(user_id: number, account_id: number | null, parsedRows: ParsedImportRow[], baseSkipped: number) {
   const tagRules = await loadTagRules(user_id);
+  const { items } = await readPlan(prismaBase,user_id);
+  const accounts = await prisma.account.findMany({where:{user_id},select:{id:true,uid:true,currency:true}});
+  const account = accounts.find(a=>a.id===account_id);
+  const rules = items.filter((r):r is PlanKind<'rule'> => r.kind==='rule' && r.account===account?.uid)
+    .sort((a,b)=>b.priority-a.priority || b.key.length-a.key.length);
+  const categories=rules.length?await prisma.category.findMany({where:{user_id},select:{uid:true,id:true,type:true}}):[];
+  const tags=rules.length?await prisma.tag.findMany({where:{user_id},select:{uid:true,id:true}}):[];
+  const cardPlans=items.filter((i):i is PlanKind<'card'>=>i.kind==='card');
+  const cardPayment = (other:number, signed:number, date:Date) => {
+    const second=accounts.find(a=>a.id===other);
+    const payer=signed>0?second:account;
+    const card=signed>0?account:second;
+    return cardPlans.some(c=>c.account===card?.uid && c.payer===payer?.uid &&
+      [-1,0,1].some(offset=>{
+        const y=date.getUTCFullYear(),m=date.getUTCMonth()+offset;
+        const due=Date.UTC(y,m,Math.min(c.debit,new Date(Date.UTC(y,m+1,0)).getUTCDate()));
+        return Math.abs(date.getTime()-due)<=3*86400000;
+      }));
+  };
   const duplicateKeys = await existingCsvDuplicateKeys(user_id, account_id, parsedRows);
   const fingerprints = parsedRows.map((r) => r.fingerprint).filter((f): f is string => Boolean(f));
   const knownFingerprints = new Set(fingerprints.length > 0
@@ -251,7 +275,7 @@ export async function dedupeAndInsert(user_id: number, account_id: number | null
     : []);
   const projections = await recurringProjections(user_id, account_id, parsedRows);
   const replaced: Array<{ projection_id: number; line: number; description: string; date: string }> = [];
-  const recurringLink = new Map<ParsedImportRow, number>();
+  const projectionLink = new Map<ParsedImportRow, number>();
   // Catégorie du récurrent remplacé, pour une ligne de relevé qui n'en a pas.
   const recurringCategory = new Map<ParsedImportRow, number | null>();
   const seenInFile = new Set<string>();
@@ -290,7 +314,9 @@ export async function dedupeAndInsert(user_id: number, account_id: number | null
         user_id,
         kind: 'standard',
         date: { gte: new Date(ts[0]! - pad), lte: new Date(ts[ts.length - 1]! + pad) },
-        lines: { some: { account_id: { not: account_id } } },
+        recurring_transaction_id: null, refunds_transaction_id: null,
+        refund_lines: { none: {} }, refunded_by: { none: {} },
+        lines: { some: { account_id: { not: account_id }, refund: false, refund_of_id: null } },
       },
       select: { id: true, date: true, description: true, lines: { select: { id: true, account_id: true, amount: true } } },
     });
@@ -298,45 +324,55 @@ export async function dedupeAndInsert(user_id: number, account_id: number | null
     // virement neutre ; on ne relie pas automatiquement (perso → société, oui).
     const proIds = new Set((await prisma.account.findMany({ where: { user_id, professional: true }, select: { id: true } })).map((a) => a.id));
     const fromCompany = (signed: number, other: number) => (signed > 0 ? proIds.has(other) && !proIds.has(account_id) : proIds.has(account_id) && !proIds.has(other));
-    const used = new Set<number>();
+    const counts = new Map<number, number>();
+    const possible = new Map<ParsedImportRow, number>();
     for (const row of toCreate) {
-      if (!TRANSFER_RX.test(row.description)) continue;
+      if (!TRANSFER_RX.test(row.description) && !cardPlans.length) continue;
       const signed = row.type === 'income' ? row.amount : -row.amount;
-      const match = candidates
-        .filter((c) => !used.has(c.id) && c.lines.length === 1 && c.lines[0]!.account_id != null && c.lines[0]!.account_id !== account_id
+      const matches = candidates
+        .filter((c) => c.lines.length === 1 && c.lines[0]!.account_id != null && c.lines[0]!.account_id !== account_id
           && !fromCompany(signed, c.lines[0]!.account_id)
           && Math.abs(c.lines[0]!.amount + signed) < 0.005
           && Math.abs(c.date.getTime() - row.date.getTime()) <= pad
-          && TRANSFER_RX.test(c.description ?? ''))
-        .sort((a, b) => Math.abs(a.date.getTime() - row.date.getTime()) - Math.abs(b.date.getTime() - row.date.getTime()))[0];
-      if (!match) continue;
-      used.add(match.id);
-      transferLink.set(row, match.id);
-      linkedTransfers.push({ line: row.line, transaction_id: match.id, date: row.date.toISOString().slice(0, 10), amount: signed });
+          && accounts.find(a=>a.id===c.lines[0]!.account_id)?.currency===account?.currency
+          && ((TRANSFER_RX.test(row.description) && TRANSFER_RX.test(c.description ?? '')) ||
+            (cardPayment(c.lines[0]!.account_id,signed,row.date) && /carte|\bcb\b|différé|relevé/i.test(row.description+' '+c.description))));
+      for (const c of matches) counts.set(c.id, (counts.get(c.id) ?? 0) + 1);
+      if (matches.length === 1) possible.set(row, matches[0]!.id);
+    }
+    for (const [row, id] of possible) {
+      if (counts.get(id) !== 1) continue;
+      const signed = row.type === 'income' ? row.amount : -row.amount;
+      transferLink.set(row, id);
+      linkedTransfers.push({ line: row.line, transaction_id: id, date: row.date.toISOString().slice(0, 10), amount: signed });
     }
   }
 
-  // Chaque projection ne peut être remplacée qu'une fois, par la ligne la plus proche.
-  const usedProjections = new Set<number>();
+  // Exiger une correspondance unique dans les deux sens.
+  const possibleProjections = new Map<ParsedImportRow, typeof projections>();
+  const counts = new Map<number, number>();
   for (const row of toCreate) {
     if (transferLink.has(row)) continue;
     const signed = row.type === 'income' ? row.amount : -row.amount;
     const candidates = projections
-      .filter((p) => !usedProjections.has(p.id) && Math.sign(p.amount) === Math.sign(signed)
+      .filter((p) => Math.sign(p.amount) === Math.sign(signed)
         && Math.abs(p.date - row.date.getTime()) <= 6 * 86400000
         && Math.abs(Math.abs(signed) - Math.abs(p.amount)) <= Math.abs(p.amount) * 0.2)
       .sort((a, b) => Math.abs(a.date - row.date.getTime()) - Math.abs(b.date - row.date.getTime()));
-    const match = candidates[0];
-    if (!match) continue;
-    usedProjections.add(match.id);
-    recurringLink.set(row, match.recurring_transaction_id);
+    const compatible = candidates.filter(c=>samePayee(c.description,row.description));
+    for (const p of compatible) counts.set(p.id, (counts.get(p.id) ?? 0) + 1);
+    possibleProjections.set(row, compatible);
+  }
+  for (const [row, compatible] of possibleProjections) {
+    const match = compatible.length === 1 ? compatible[0] : undefined;
+    if (!match || counts.get(match.id) !== 1) continue;
+    projectionLink.set(row, match.id);
     recurringCategory.set(row, match.category_id);
     replaced.push({ projection_id: match.id, line: row.line, description: match.description, date: new Date(match.date).toISOString().slice(0, 10) });
   }
   if (toCreate.length > 0) {
     // Import atomique : tout ou rien.
     await prisma.$transaction(async (tx) => {
-      if (usedProjections.size > 0) await tx.transaction.deleteMany({ where: { id: { in: [...usedProjections] }, user_id } });
       for (const row of toCreate) {
         const counterpart = transferLink.get(row);
         if (counterpart != null) {
@@ -352,23 +388,46 @@ export async function dedupeAndInsert(user_id: number, account_id: number | null
           await tx.transaction.update({ where: { id: counterpart }, data: { kind: 'transfer', import_fingerprint: row.fingerprint ?? undefined, ...(bankData ? { bank_data: bankData as Prisma.InputJsonValue } : {}) } });
           continue;
         }
+        const rule=rules.find(r=>row.type===r.side && row.amount>=r.min && row.amount<=r.max &&
+          row.description.toUpperCase().includes(r.key.toUpperCase()));
+        const category=categories.find(c=>c.uid===rule?.category && c.type===row.type);
+        const tag=tags.find(t=>t.uid===rule?.tag);
+        const assigned=new Set(tagsForDescription(tagRules,row.description));
+        if(tag) assigned.add(tag.id);
+        const projection = projectionLink.get(row);
+        if (projection != null) {
+          // Garder l'identité, les pièces jointes, les notes et les tags manuels.
+          await tx.transaction.update({
+            where: { id: projection, user_id, deleted_at: null, cleared: false, import_fingerprint: null },
+            data: {
+              date: row.date, description: row.description, cleared: row.cleared ?? false,
+              import_fingerprint: row.fingerprint ?? null,
+              ...(row.bank_data ? { bank_data: [row.bank_data] as Prisma.InputJsonValue } : {}),
+              tags: { createMany: { data: [...assigned].map(tag_id => ({ tag_id })), skipDuplicates: true } },
+              lines: { updateMany: { where: { account_id: row.account_id }, data: {
+                category_id: category?.id ?? row.category_id ?? recurringCategory.get(row) ?? null,
+                amount: row.type === 'income' ? row.amount : -row.amount,
+              } } },
+            },
+          });
+          continue;
+        }
         await tx.transaction.create({
           data: {
             user_id: row.user_id,
             kind: 'standard',
-            recurring_transaction_id: recurringLink.get(row) ?? null,
             import_fingerprint: row.fingerprint ?? null,
             ...(row.bank_data ? { bank_data: [row.bank_data] as Prisma.InputJsonValue } : {}),
             cleared: row.cleared ?? false,
             date: row.date,
             description: row.description,
             // Règles de tag : toutes celles qui correspondent au libellé.
-            tags: { create: tagsForDescription(tagRules, row.description).map((tag_id) => ({ tag_id })) },
+            tags: { create: [...assigned].map((tag_id) => ({ tag_id })) },
             lines: {
               create: [{
                 user_id: row.user_id,
                 account_id: row.account_id,
-                category_id: row.category_id ?? recurringCategory.get(row) ?? null,
+                category_id: category?.id ?? row.category_id ?? recurringCategory.get(row) ?? null,
                 amount: row.type === 'income' ? row.amount : -row.amount,
                 note: row.note ?? null,
               }],

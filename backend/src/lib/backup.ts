@@ -146,12 +146,32 @@ export async function buildExportPayload(user_id: number, entities: readonly Exp
     }
   }
 
+  // Une référence à une opération en corbeille ou à un compte supprimé
+  // ne peut pas être restaurée. Garder les préférences locales pour une éventuelle restauration.
+  const complete = want.size === EXPORT_ENTITIES.length && !from && !to;
+  const planning = complete ? (await readPlan(prisma, user_id)).items : [];
+  const exported = new Set<string>();
+  if (planning.length) {
+    for (const list of [accountsAll, categoriesAll, tags, recurring, transactions]) {
+      for (const row of list) exported.add(row.uid);
+    }
+  }
+  const transferable = planning.filter(item =>
+    (!('expense' in item) || exported.has(item.expense)) &&
+    (!('account' in item) || exported.has(item.account)) &&
+    (!('category' in item) || exported.has(item.category)) &&
+    (item.kind !== 'rule' || !item.tag || exported.has(item.tag)) &&
+    (item.kind !== 'card' || exported.has(item.payer)) &&
+    (item.kind !== 'loan' || exported.has(item.recurring)) &&
+    (item.kind !== 'cash' || !item.salary || exported.has(item.salary))
+  );
+
   return {
     app: 'suzanne',
     version: BACKUP_FORMAT_VERSION,
     exported_at: new Date().toISOString(),
     entities: [...entities],
-    ...(want.size === EXPORT_ENTITIES.length && !from && !to ? { planning: (await readPlan(prisma, user_id)).items } : {}),
+    ...(complete ? { planning: transferable } : {}),
     range: { from, to },
     user,
     accounts: want.has('accounts') ? accountsAll.map((a) => ({ ...a, initial_balance_date: day(a.initial_balance_date), fiscal_start_date: day(a.fiscal_start_date) })) : [],

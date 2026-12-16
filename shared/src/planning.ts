@@ -1,5 +1,16 @@
 /** Paramètres et repères personnels. Les relations survivent au changement de base. */
 export type PlanItem =
+  | {
+      kind: 'rule';
+      key: string;
+      account: string;
+      side: 'expense' | 'income';
+      min: number;
+      max: number;
+      category: string;
+      tag: string | null;
+      priority: number;
+    }
   | { kind: 'loan'; recurring: string; account: string; category: string; schedule: Instalment[] }
   | { kind: 'card'; account: string; payer: string; cutoff: number; debit: number }
   | { kind: 'refund'; expense: string; expected: number; due: string; name: string }
@@ -11,22 +22,49 @@ export type PlanItem =
   | { kind: 'closed'; month: string }
   | { kind: 'layout'; order: string[] };
 export type PlanKind<K extends PlanItem['kind']> = Extract<PlanItem, { kind: K }>;
-export interface Instalment { date: string; principal: number; interest: number; insurance: number }
+export interface Instalment {
+  date: string;
+  principal: number;
+  interest: number;
+  insurance: number;
+}
 export interface PlanData {
   version: string;
   items: PlanItem[];
-  accounts: { id: number; uid: string; name: string; currency: string; type: string; balance: number; synced: boolean }[];
+  accounts: {
+    id: number;
+    uid: string;
+    name: string;
+    currency: string;
+    type: string;
+    balance: number;
+    synced: boolean;
+  }[];
   categories: { id: number; uid: string; name: string; type: string }[];
   recurring: (import('./index.js').RecurringTransaction & { uid: string })[];
   history: Operation[];
   bills: { name: string; account: number; date: string; min: number; max: number }[];
   pending: { id: number; date: string; candidates: number[] }[];
+  actions?: { transaction: number; recurring: number; date: string; reason: 'merchant' | 'transfer' | 'confirmed' }[];
   rules: string[];
+  tags?: { uid: string; name: string }[];
+  funds?: string[];
 }
 export interface Operation {
-  id: number; uid: string; account: number; date: string; label: string; merchant: string;
-  amount: number; category: number | null; type: 'expense' | 'income' | 'transfer'; to: number | null;
-  recurring: number | null; refunded: number; simple: boolean; bill: boolean;
+  id: number;
+  uid: string;
+  account: number;
+  date: string;
+  label: string;
+  merchant: string;
+  amount: number;
+  category: number | null;
+  type: 'expense' | 'income' | 'transfer';
+  to: number | null;
+  recurring: number | null;
+  refunded: number;
+  simple: boolean;
+  bill: boolean;
   flows: { side: 'expense' | 'income'; value: number; category_id: number | null }[];
 }
 
@@ -41,10 +79,19 @@ export function shiftMonth(month: string, offset: number) {
 }
 
 // Mensualités constantes, taux nominal annuel. L'échéancier du prêteur reste prioritaire.
-export function loanSchedule(outstanding: number, months: number, rate: number, insurance: number, first: string): Instalment[] {
-  if (!(outstanding > 0) || !Number.isInteger(months) || months < 1 || months > 600 || rate < 0 || insurance < 0) return [];
+export function loanSchedule(
+  outstanding: number,
+  months: number,
+  rate: number,
+  insurance: number,
+  first: string,
+): Instalment[] {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(first) || !Number.isFinite(Date.parse(first)) ||
+      ![outstanding,rate,insurance].every(Number.isFinite)) return [];
+  if (!(outstanding > 0) || !Number.isInteger(months) || months < 1 || months > 600 || rate < 0 || insurance < 0)
+    return [];
   const r = rate / 1200;
-  const amount = cents(r ? outstanding * r / (1 - (1 + r) ** -months) : outstanding / months);
+  const amount = cents(r ? (outstanding * r) / (1 - (1 + r) ** -months) : outstanding / months);
   return Array.from({ length: months }, (_, i) => {
     const interest = cents(outstanding * r);
     const principal = i === months - 1 ? outstanding : cents(amount - interest);
@@ -53,7 +100,18 @@ export function loanSchedule(outstanding: number, months: number, rate: number, 
   });
 }
 export function itemKey(item: PlanItem) {
-  const id = 'key' in item ? item.key : 'expense' in item ? item.expense : 'recurring' in item ? item.recurring
-    : item.kind === 'card' ? item.account : item.kind === 'closed' ? item.month : '';
+  if (item.kind === 'rule') return [item.kind, item.key, item.account, item.side, item.min, item.max].join(':');
+  const id =
+    'key' in item
+      ? item.key
+      : 'expense' in item
+        ? item.expense
+        : 'recurring' in item
+          ? item.recurring
+          : item.kind === 'card'
+            ? item.account
+            : item.kind === 'closed'
+              ? item.month
+              : '';
   return item.kind + ':' + id;
 }

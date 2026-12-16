@@ -26,6 +26,42 @@ async function setup() {
 }
 
 describe('import CSV : garde-fous', () => {
+  it('relie le débit différé uniquement si la contrepartie est unique des deux côtés', async () => {
+    const { u, acc } = await setup();
+    const payer = await db.account.findUniqueOrThrow({ where: { id: acc } });
+    const card = await db.account.create({ data: {
+      user_id: u, name: 'Carte', type: 'credit', currency: 'EUR', initial_balance: 0,
+      initial_balance_date: new Date('2026-01-01'),
+    } });
+    const plan = '/api/users/' + u + '/planning';
+    const { body } = await api.get(plan + '?today=2026-07-30').expect(200);
+    const item = { kind: 'card', account: card.uid, payer: payer.uid, debit: 20, cutoff: 15 };
+    await api.post(plan).send({ version: body.version, item }).expect(200);
+    const send = async (account_id: number, rows: string[]) =>
+      (await api.post('/api/users/' + u + '/import.csv').send({
+        account_id, csv: ['dateOp;label;amount', ...rows].join('\n'),
+      }).expect(200)).body;
+    await send(card.id, ['2026-07-20;Relevé CB;150', '2026-07-20;Relevé CB;250']);
+    const result = await send(acc, ['2026-07-21;Débit carte;-150', '2026-07-20;Débit CB A;-250', '2026-07-21;Débit CB B;-250']);
+    expect(result.linked_transfers).toHaveLength(1);
+    expect(result.linked_transfers[0].amount).toBe(-150);
+    expect(result.imported).toBe(2);
+  });
+  it('applique une exception de montant et un tag, avec isolation du profil', async () => {
+    const { u, acc }=await setup();
+    const account=await db.account.findUniqueOrThrow({where:{id:acc}});
+    const tag=await db.tag.create({data:{user_id:u,name:'Maison'}});
+    const category=await db.category.create({data:{user_id:u,name:'Services',type:'expense'}});
+    const plan='/api/users/'+u+'/planning';
+    const {body}=await api.get(plan+'?today=2026-07-30').expect(200);
+    const item={kind:'rule',key:'PRLV',account:account.uid,min:60,max:70,priority:2,side:'expense',tag:tag.uid,category:category.uid};
+    await api.post(plan).send({version:body.version,item:{...item,tag:crypto.randomUUID()}}).expect(400);
+    await api.post(plan).send({version:body.version,item}).expect(200);
+    await api.post('/api/users/'+u+'/import.csv').send({csv:BOURSO,account_id:acc}).expect(200);
+    const rows=await db.transaction.findMany({where:{user_id:u,tags:{some:{tag_id:tag.id}}},include:{lines:true}});
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.lines[0]).toMatchObject({amount:-61,category_id:category.id});
+  });
   it('refuse la colonne solde prise pour le montant (cas Boursorama)', async () => {
     const { u, acc } = await setup();
     const res = await api.post(`/api/users/${u}/import.csv`).send({
@@ -51,7 +87,7 @@ describe('import CSV : garde-fous', () => {
       data: { user_id: u, account_id: acc, category_id: salaire.id, amount: 2663.99, type: 'income', description: 'Salaire - Headmind', frequency: 'monthly', day_of_month: 26 },
     });
     // Projection générée par le planificateur (libellé et montant du modèle).
-    await db.transaction.create({
+    const projection = await db.transaction.create({
       data: { user_id: u, kind: 'standard', date: new Date('2026-07-26'), description: 'Salaire - Headmind', recurring_transaction_id: rec.id, lines: { create: [{ user_id: u, account_id: acc, category_id: salaire.id, amount: 2663.99 }] } },
     });
     const res = await api.post(`/api/users/${u}/import.csv`).send({ csv: BOURSO, account_id: acc }).expect(200);
@@ -59,6 +95,7 @@ describe('import CSV : garde-fous', () => {
     const salaries = await db.transaction.findMany({ where: { user_id: u, recurring_transaction_id: rec.id }, include: { lines: true } });
     // Une seule opération de salaire : la vraie (2319,32), rattachée au récurrent.
     expect(salaries).toHaveLength(1);
+    expect(salaries[0]!.uid).toBe(projection.uid);
     expect(salaries[0]!.lines[0]!.amount).toBe(2319.32);
   });
 });
