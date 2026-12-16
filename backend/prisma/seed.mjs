@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import '../env.mjs';
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 

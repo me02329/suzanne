@@ -132,7 +132,7 @@ Le backend tourne avec `tsx` sans rechargement automatique : relance-le après u
 |---|---|
 | `npm run build` | Build `shared` → `frontend` → `backend` (et client Prisma) |
 | `npm test` | Tests unitaires (Vitest) |
-| `DATABASE_URL=… npm run test:integration` | Tests d'intégration sur une base PostgreSQL **jetable**, dont le test « golden » qui compare tous les chiffres calculés à une référence |
+| `TEST_DATABASE_URL=… npm run test:integration` | Tests d'intégration sur une base PostgreSQL **jetable** dont le nom finit par `_test`, dont le test « golden » qui compare tous les chiffres calculés à une référence |
 | `npm run i18n:check` | Contrôle des traductions (voir [Traductions](#traductions)) |
 | `npm run i18n:extract -- <fichiers>` | Extrait le texte écrit en dur d'écrans pour le passer en clés |
 | `npm run screenshots -- <dossier> [pages]` | Captures desktop et mobile ; échoue sur une erreur JavaScript ou un débordement horizontal |
@@ -191,7 +191,11 @@ BASE=http://localhost:5174 npm run screenshots -- captures --month 2026-10
 
 ## Déploiement
 
-> ⚠️ Suzanne n'a **pas d'authentification intégrée**. Déploie-la derrière un VPN, un reverse-proxy avec authentification, ou sur une interface privée.
+> ⚠️ Le jeton partagé `APP_TOKEN` protège l’API quand il est renseigné. Tous les profils partagent cet accès. Déploie-la derrière un VPN, un reverse-proxy avec authentification, ou sur une interface privée.
+
+En développement, le serveur, Prisma et le peuplement lisent le fichier `.env` à la racine, puis `backend/.env` pour les variables manquantes. Les variables du processus sont prioritaires.
+
+Le serveur limite les imports JSON et les transferts à 20 % du plafond du tas V8, avec un maximum de 250 Mio. Pour de grands profils, dimensionner ensemble `NODE_OPTIONS` et la mémoire du conteneur avant la restauration. Le fichier et ses pièces jointes restent chargés en mémoire.
 
 `compose.yml` attend un PostgreSQL joignable via `DATABASE_URL` et un réseau Docker externe `proxy`.
 
@@ -204,7 +208,7 @@ NODE_ENV=production
 ENV
 docker compose up -d --build
 docker compose exec -T suzanne sh -c 'cd backend && npx prisma db seed'
-curl http://127.0.0.1:3000/healthz        # {"status":"ok","db":true}
+docker compose exec -T suzanne wget -qO- http://127.0.0.1:3000/healthz        # {"status":"ok","db":true}
 ```
 
 Exemple Caddy :

@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/dist-local
+**/.local-build
+**/*.tsbuildinfo
+**/.env*
+**/*.pem
+**/secrets
+**/.data
+.git
+android
+backend/public
+docs/*
+!docs/GUIDE.md
+tools

@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import '../env.mjs';
 
 export const config = {
   port: Number(process.env.PORT ?? 3000),

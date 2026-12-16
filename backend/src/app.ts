@@ -1,6 +1,7 @@
 import express from 'express';
 import compression from 'compression';
 import cors from 'cors';
+import { getHeapStatistics } from 'node:v8';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { apiRouter } from './routes/index.js';
@@ -25,14 +26,23 @@ export function createApp() {
   if (process.env.NODE_ENV === 'production' && !process.env.APP_TOKEN?.trim()) {
     console.warn("[suzanne] APP_TOKEN non défini : l'API est accessible sans authentification.");
   }
+  app.use('/api', appTokenAuth());
   // La restauration d'une sauvegarde JSON embarque les pièces jointes (base64) :
   // limite relevée pour ces routes (import, transfert de profil), 25 Mo ailleurs.
   const jsonDefault = express.json({ limit: '25mb' });
-  const jsonBackup = express.json({ limit: '250mb' });
+  // Le corps, le JSON décodé et les pièces réencodées coexistent en mémoire.
+  const backupLimit = Math.min(250 * 1024 ** 2, Math.floor(getHeapStatistics().heap_size_limit / 5));
+  const jsonBackup = express.json({ limit: backupLimit });
   const isBackupUpload = (p: string) => p.endsWith('/import.json') || p === '/api/profiles/import';
-  app.use((req, res, next) => (isBackupUpload(req.path) ? jsonBackup : jsonDefault)(req, res, next));
+  app.use((req, res, next) => {
+    const backup = isBackupUpload(req.path);
+    (backup ? jsonBackup : jsonDefault)(req, res, (error?: { type?: string }) => {
+      if (error?.type !== 'entity.too.large') return next(error);
+      const limit = backup ? Math.floor(backupLimit / 1024 ** 2) : 25;
+      res.status(413).json({ error: `Envoi trop volumineux. Limite du serveur : ${limit} Mo.` });
+    });
+  });
   app.use(healthRouter);
-  app.use('/api', appTokenAuth());
   app.use('/api', auditLog());
   app.use('/api', apiRouter);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));

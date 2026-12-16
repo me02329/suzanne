@@ -72,7 +72,7 @@ jobs:
         run: npm run migrate:deploy -w @suzanne/backend
 
       - name: Integration tests
-        run: npm run test:integration
+        run: TEST_DATABASE_URL="$DATABASE_URL" npm run test:integration
 
   # L'image de production (celle du serveur) : ce qu'elle copie doit suffire
   # au build (vu : docs/GUIDE.md absent de l'image, build du VPS en échec).
@@ -81,4 +81,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build de l'image
-        run: docker build -t suzanne:ci .
+        run: docker build -t suzanne:latest .
+      - name: Vérifier le démarrage et le jeton via Compose
+        env:
+          DATABASE_URL: postgresql://postgres:ci@postgres:5432/suzanne_test
+          APP_TOKEN: jeton-de-test
+          AI_API_KEY: ""
+        run: |
+          docker network create proxy
+          docker run -d --name postgres --network proxy -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=suzanne_test postgres:16-alpine
+          docker compose up -d --no-build --wait --wait-timeout 120
+          docker compose exec -T suzanne node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const url = 'http://127.0.0.1:3000';
+          assert.equal((await fetch(url + '/healthz')).status, 200);
+          assert.equal((await fetch(url + '/api/users')).status, 401);
+          assert.equal((await fetch(url + '/api/users', { headers: { Authorization: 'Bearer jeton-de-test' } })).status, 200);
+          JS

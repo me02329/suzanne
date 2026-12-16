@@ -21,6 +21,7 @@ const shims = path.join(here, 'src', 'local', 'shims');
 const unavailable = path.join(shims, 'unavailable.ts');
 
 const swaps = new Map([
+  [path.join(root, 'backend', 'env.mjs'), unavailable],
   [path.join(backendSrc, 'prisma.ts'), path.join(backendSrc, 'local', 'prismaLocal.ts')],
   [path.join(here, 'src', 'local', 'mode.ts'), path.join(here, 'src', 'local', 'bootstrap.ts')],
 ]);

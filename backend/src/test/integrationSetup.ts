@@ -20,9 +20,13 @@ const TABLES = [
   'users',
 ];
 
-beforeAll(() => {
-  if (!process.env.DATABASE_URL) {
-    throw new Error('Integration tests require DATABASE_URL pointing at a throwaway Postgres.');
+beforeAll(async () => {
+  if (process.env.DATABASE_URL === 'pglite://mode-local') return;
+  const url = process.env.TEST_DATABASE_URL;
+  if (!url || url !== process.env.DATABASE_URL) throw new Error('Base de test non configurée.');
+  const [row] = await prisma.$queryRaw<Array<{ name: string }>>`SELECT current_database() AS name`;
+  if (!row || !row.name.endsWith('_test') || '/' + row.name !== new URL(url).pathname) {
+    throw new Error('La base connectée ne correspond pas à la base de test.');
   }
 });
 

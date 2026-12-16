@@ -21,7 +21,7 @@ npm test
 npm run build
 ```
 
-Lance aussi `npm run test:integration` si tu touches aux routes backend, à Prisma, aux migrations, aux imports/exports ou au scoping utilisateur.
+Lance aussi `TEST_DATABASE_URL=… npm run test:integration` sur une base jetable dont le nom finit par `_test` si tu touches aux routes backend, à Prisma, aux migrations, aux imports/exports ou au scoping utilisateur.
 
 ## Règles de contribution
 

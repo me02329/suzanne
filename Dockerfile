@@ -3,11 +3,11 @@ FROM node:20-alpine AS build
 RUN apk add --no-cache python3 make g++ openssl
 WORKDIR /app
 
-COPY package.json tsconfig.base.json ./
+COPY package.json package-lock.json tsconfig.base.json ./
 COPY shared/package.json ./shared/
 COPY backend/package.json ./backend/
 COPY frontend/package.json ./frontend/
-RUN npm install --no-audit --no-fund
+RUN npm ci --no-audit --no-fund
 
 COPY shared ./shared
 COPY backend ./backend
@@ -29,7 +29,7 @@ ENV NODE_OPTIONS="--max-old-space-size=128"
 
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/shared/package.json ./shared/package.json
-COPY --from=build /app/backend/package.json ./backend/package.json
+COPY --from=build /app/backend/package.json /app/backend/env.mjs ./backend/
 COPY --from=build /app/shared/dist ./shared/dist
 COPY --from=build /app/backend/dist ./backend/dist
 COPY --from=build /app/backend/prisma ./backend/prisma
