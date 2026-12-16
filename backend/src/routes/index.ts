@@ -27,7 +27,10 @@ import { loansRouter } from './loans.js';
 import { bankRouter } from './bank.js';
 import { profileTransferRouter } from './profileTransfer.js';
 
+import { planningRouter } from './planning.js';
+
 export const apiRouter = Router();
+apiRouter.use(planningRouter);
 apiRouter.use(usersRouter);
 apiRouter.use(profileTransferRouter);
 apiRouter.use(accountsRouter);

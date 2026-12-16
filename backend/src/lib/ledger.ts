@@ -428,7 +428,7 @@ function capAllocations(allocations: Array<{ expense_transaction_id: number; amo
  * sinon un remboursement resterait déduit de l'ancienne catégorie.
  */
 // Client Prisma ou transaction interactive (client étendu compris).
-type RefundDb = Pick<typeof prisma, 'transaction' | 'transactionLine'>;
+type RefundDb = Pick<typeof prisma, 'transaction' | 'transactionLine'> | Prisma.TransactionClient;
 export async function resyncRefundLines(db: RefundDb, user_id: number, expenseIds: number[]): Promise<number> {
   const ids = Array.from(new Set(expenseIds));
   if (ids.length === 0) return 0;

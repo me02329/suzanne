@@ -1000,3 +1000,6 @@ export function recurringMonthlyEquivalent(
 }
 
 export * from './finance/index.js';
+
+export * from './planning.js';
+export * from './insights.js';

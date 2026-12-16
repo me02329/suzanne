@@ -1,3 +1,4 @@
+import { samePayee } from './matching.js';
 // Synchronisation bancaire (Enable Banking) : autorisation, connexions, et
 // import des opérations par le pipeline existant (règles de catégorie,
 // virements entre comptes, projections de récurrents). Voir docs/ENABLE-BANKING.md.
@@ -260,11 +261,13 @@ async function adoptExisting(user_id: number, account_id: number, rows: Array<Pa
     const pending = tolerance === 0 ? fresh : rest.splice(0);
     for (const row of pending) {
       const signed = row.type === 'income' ? row.amount : -row.amount;
-      const match = candidates
+      const matches = candidates
         .filter((c) => !used.has(c.id)
           && Math.abs(c.date.getTime() - row.date.getTime()) <= tolerance * DAY
           && Math.abs(c.lines.filter((l) => l.account_id === account_id).reduce((s, l) => s + l.amount, 0) - signed) < 0.005)
-        .sort((x, y) => Math.abs(x.date.getTime() - row.date.getTime()) - Math.abs(y.date.getTime() - row.date.getTime()))[0];
+        .filter(c => samePayee(c.description, row.description) ||
+          (c.lines.length === 2 && c.lines.some(l => l.account_id !== account_id) && /^VIR/i.test(row.description)));
+      const match = matches.length === 1 ? matches[0] : undefined;
       if (!match) { rest.push(row); continue; }
       used.add(match.id);
       adopted += 1;

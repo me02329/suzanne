@@ -95,10 +95,33 @@ describe('récurrent « virement » (mensualité de prêt)', () => {
   it('compte synchronisé : la sortie apportée par la banque devient le virement', async () => {
     const { u, acc, loan, rec } = await loanSetup('Virement banque');
     await linkToBank(u, acc);
-    const bank = (await api.post(`/api/users/${u}/transactions`).send({ type: 'expense', amount: 250, date: '2026-10-12', account_id: acc, description: 'PRLV ORGANISME CREDIT' }).expect(201)).body.id as number;
+    const bank = (await api.post(`/api/users/${u}/transactions`).send({ type: 'expense', amount: 250, date: '2026-10-12', account_id: acc, description: 'PRLV PRET AUTO' }).expect(201)).body.id as number;
     expect(await generateDueRecurringTransactions(u, day('2026-10-13'))).toBe(0);
     const tx = (await api.get(`/api/users/${u}/transactions/${bank}`).expect(200)).body;
-    expect(tx).toMatchObject({ type: 'transfer', account_id: acc, to_account_id: loan, recurring_transaction_id: rec, description: 'PRLV ORGANISME CREDIT' });
+    expect(tx).toMatchObject({ type: 'transfer', account_id: acc, to_account_id: loan, recurring_transaction_id: rec, description: 'PRLV PRET AUTO' });
+  });
+
+  it('ventile le capital et les frais du prêt sans modifier la sortie bancaire', async () => {
+    const { u, acc, loan, rec } = await loanSetup('Échéancier');
+    const apiPath = `/api/users/${u}/planning`;
+    const data = (await api.get(apiPath+'?today=2026-10-12').expect(200)).body;
+    const item = { kind:'loan', recurring:data.recurring[0].uid, account:data.accounts.find((a:{id:number})=>a.id===loan).uid,
+      category:data.categories.find((c:{type:string})=>c.type==='expense').uid,
+      schedule:[{ date:'2026-10-10',principal:210,interest:30,insurance:10 }] };
+    await api.post(apiPath).send({ item,version:data.version }).expect(200);
+    await api.post(apiPath).send({ item,version:data.version,remove:true }).expect(409);
+    await linkToBank(u,acc);
+    await api.post(`/api/users/${u}/transactions`).send({ type:'expense',account_id:acc,amount:250,date:'2026-10-11',description:'PRET AUTO' }).expect(201);
+    await generateDueRecurringTransactions(u,day('2026-10-12'));
+    await generateDueRecurringTransactions(u,day('2026-10-13'));
+    const rows = await occurrences(u);
+    expect(rows).toHaveLength(2);
+    expect(rows.find(t=>t.recurring_transaction_id===rec)?.lines.map(l=>l.amount).sort((a,b)=>a-b)).toEqual([-210,210]);
+    expect(rows.find(t=>!t.recurring_transaction_id)?.lines[0]?.amount).toBe(-40);
+    const payload = (await api.get(`/api/users/${u}/export.json`).expect(200)).body;
+    expect(payload.planning).toEqual([item]);
+    await api.delete(`/api/users/${u}`).expect(200);
+    await api.post('/api/profiles/import').send({payload,verify:true}).expect(201);
   });
 
   it('sauvegarde : le compte d’arrivée est conservé d’un profil à l’autre', async () => {
@@ -132,11 +155,20 @@ describe('récurrents : compte synchronisé, on attend la banque', () => {
     expect(txs[0]!.recurring_transaction_id).toBe(rec);
   });
 
-  it('crée l’occurrence si la banque n’a toujours rien apporté 5 jours après', async () => {
+  it('garde l’échéance en attente même après cinq jours', async () => {
     const { u, acc } = await setup('Récurrent filet');
     await linkToBank(u, acc);
     expect(await generateDueRecurringTransactions(u, day('2026-10-10'))).toBe(0);
-    expect(await generateDueRecurringTransactions(u, day('2026-10-11'))).toBe(1);
-    expect(await occurrences(u)).toHaveLength(1);
+    expect(await generateDueRecurringTransactions(u, day('2026-10-11'))).toBe(0);
+    expect(await occurrences(u)).toHaveLength(0);
+  });
+
+  it('ne choisit pas entre deux prélèvements compatibles', async () => {
+    const { u, acc } = await setup('Ambigu');
+    await linkToBank(u,acc);
+    for (const date of ['2026-10-04','2026-10-05']) await api.post(`/api/users/${u}/transactions`)
+      .send({ type: 'expense', amount: 49.9, account_id: acc, description: 'BOX', date }).expect(201);
+    await generateDueRecurringTransactions(u, day('2026-10-12'));
+    expect((await occurrences(u)).every(t => !t.recurring_transaction_id)).toBe(true);
   });
 });

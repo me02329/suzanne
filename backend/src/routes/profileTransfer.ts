@@ -88,7 +88,7 @@ profileTransferRouter.post('/users/:user_id/complete-transfer', asyncHandler(asy
       throw new HttpError(409, 'Le profil a changé pendant le transfert. L’original est conservé.');
     }
     await db.user.delete({ where: { id: user_id } });
-    await db.setting.deleteMany({ where: { key: { in: [`allocation_target.${user_id}`, `bank_sync.${user_id}`] } } });
+    await db.setting.deleteMany({ where: { key: { in: [`allocation_target.${user_id}`, `bank_sync.${user_id}`, `planning.${user_id}`] } } });
   }, { ...importOptions, isolationLevel: 'Serializable' });
   res.json({ deleted: true });
 }));

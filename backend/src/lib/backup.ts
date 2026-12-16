@@ -5,6 +5,7 @@ import { HttpError } from '../middleware/errors.js';
 import { round2 } from './money.js';
 import { LINES_ORDERED } from './ledger.js';
 import { resyncAccountOrders } from './holdingCash.js';
+import { readPlan, restorePlan } from './planning.js';
 
 // Sauvegarde JSON : export complet (ou partiel) d'un utilisateur et import
 // idempotent. Utilisé par l'export manuel, l'import JSON et les sauvegardes
@@ -150,6 +151,7 @@ export async function buildExportPayload(user_id: number, entities: readonly Exp
     version: BACKUP_FORMAT_VERSION,
     exported_at: new Date().toISOString(),
     entities: [...entities],
+    ...(want.size === EXPORT_ENTITIES.length && !from && !to ? { planning: (await readPlan(prisma, user_id)).items } : {}),
     range: { from, to },
     user,
     accounts: want.has('accounts') ? accountsAll.map((a) => ({ ...a, initial_balance_date: day(a.initial_balance_date), fiscal_start_date: day(a.fiscal_start_date) })) : [],
@@ -978,5 +980,6 @@ export async function importInTransaction(db: Prisma.TransactionClient, user_id:
     summary.attachments.created += 1;
   }
 
+  if (payload.planning) await restorePlan(db, user_id, payload.planning);
   return summary;
 }
