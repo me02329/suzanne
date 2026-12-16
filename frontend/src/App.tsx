@@ -49,6 +49,7 @@ import { initialAssistantMessages, type ChatMessage } from './lib/assistantState
 // page loads on demand behind a Suspense fallback. Named exports are remapped
 // to a default so React.lazy keeps each component's prop types.
 const Assistant = lazy(() => import('./pages/Assistant').then((m) => ({ default: m.Assistant })));
+const Planning = lazy(() => import('./components/planning/Planning').then(m => ({ default: m.Planning })));
 const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
 const Wealth = lazy(() => import('./pages/Wealth').then((m) => ({ default: m.Wealth })));
 const Statistics = lazy(() => import('./pages/Statistics').then((m) => ({ default: m.Statistics })));
@@ -515,6 +516,8 @@ export default function App() {
         {/* Téléphone (pas de barre latérale) : profil, devise… en tête des Préférences. */}
         {tab === 'settings' && <div className="mobile-settings">{settingsControls}</div>}
         <div className="page-fade" key={location.pathname} data-dir={pageDir.current}>
+        {userId && ['/dashboard','/forecast','/transactions','/loans','/anomalies','/rules'].includes(location.pathname) &&
+          <Planning key={userId} userId={userId} page={location.pathname} run={run} version={dataVersion}/>}
         <Routes>
           <Route path="/" element={<Navigate to={pathForTab(normalizeTab(lastTab))} replace />} />
           <Route
