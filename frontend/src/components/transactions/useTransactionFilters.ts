@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { accountGroupOf, refundAllocatedAmount, type Account, type Category, type Transaction, type TransactionType } from '@suzanne/shared';
+import { accountGroupOf, flowTotals, type Account, type Category, type Transaction, type TransactionType } from '@suzanne/shared';
 import { money, txLabel, typeLabel } from '../../lib/format';
 import { usePersistedState } from '../../lib/storage';
 import { formatTxDate } from './txUtils';
@@ -144,25 +144,14 @@ export function useTransactionFilters(source: Transaction[], categoryById: Map<n
     });
   }, [filtered, sort.key, sort.dir, categoryById]);
 
-  // Récap aligné sur le dashboard : la part remboursement d'un revenu annule
-  // une dépense ; seul l'éventuel surplus compte comme revenu.
-  // Opérations d'un compte professionnel (société) : affichées, mais hors des
-  // revenus et dépenses personnels (comme le dashboard et les statistiques).
-  const totals = useMemo(() => filtered.reduce((acc, t) => {
-    if ((t.type === 'income' || t.type === 'expense') && accountById.get(t.account_id ?? -1)?.professional) {
-      acc.professional += 1;
-      return acc;
-    }
-    if (t.type === 'income') {
-      const refundPart = refundAllocatedAmount(t);
-      acc.income += t.amount - refundPart;
-      acc.expenses -= refundPart;
-      acc.refunds += refundPart;
-    }
-    if (t.type === 'expense') acc.expenses += t.amount;
-    if (t.type === 'transfer') acc.transfers += t.amount;
-    return acc;
-  }, { income: 0, expenses: 0, transfers: 0, refunds: 0, professional: 0 }), [filtered, accountById]);
+  // Mêmes règles que l'Accueil et les statistiques (grand livre partagé) :
+  // remboursements déduits ; virements, ordres de bourse, ajustements et
+  // comptes professionnels hors des dépenses et des revenus.
+  const totals = useMemo(() => flowTotals(
+    filtered,
+    (id) => categoryById.get(id)?.type,
+    (id) => id != null && Boolean(accountById.get(id)?.professional),
+  ), [filtered, accountById, categoryById]);
 
   const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);

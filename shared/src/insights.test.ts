@@ -70,4 +70,30 @@ describe('pilotage', () => {
     p.items.push({ kind: 'share', expense: '2026-03-25', payer: 'first', percent: 60 });
     expect(householdBalance(p, 'EUR', '2026-03')).toMatchObject({ first: 100, settlement: 40 });
   });
+  describe('récurrent déjà suivi sous un autre nom', () => {
+    const rent = { id: 7, uid: 'r', user_id: 1, description: 'Loyer', amount: 860, type: 'expense', account_id: 1, to_account_id: null, category_id: 1, frequency: 'monthly', interval: 1, day_of_month: 3, month_of_year: null, last_executed: '2026-03-03T00:00:00.000Z', end_date: null, active: true } as unknown as PlanData['recurring'][number];
+    const rentOps = ['2026-03-04', '2026-02-03', '2026-01-04'].map((d, i) => ({ ...op(d, 860), id: 10 + i, category: null, label: 'LOYER AGENCE EXEMPLE', merchant: 'LOYER AGENCE EXEMPLE' }));
+    const plan = (r: Partial<typeof rent> = {}, extra: Array<typeof rent> = []) => ({ ...base(), history: rentOps, recurring: [{ ...rent, ...r }, ...extra] });
+
+    it('propose de rattacher, jamais de créer un doublon', () => {
+      expect(insights(plan(), '2026-03-10')).toMatchObject([{ kind: 'link', recurring: 7, ops: [10, 11, 12] }]);
+      expect(insights(plan({ description: 'Appartement' }), '2026-03-10').map((i) => i.kind)).toEqual(['link']);
+    });
+    it('laisse de côté l’opération d’une échéance encore en attente', () => {
+      expect(insights(plan({ last_executed: '2026-02-03T00:00:00.000Z' }), '2026-03-10')[0]!.ops).toEqual([11, 12]);
+      expect(insights(plan({ last_executed: null }), '2026-03-10')).toEqual([]);
+    });
+    it('crée si rien ne ressemble : autre compte, autre montant, ou deux candidats', () => {
+      for (const p of [plan({ account_id: 2 }), plan({ description: 'Voiture', amount: 300 }), plan({ description: 'Parking' }, [{ ...rent, id: 8, description: 'Garage' }])])
+        expect(insights(p, '2026-03-10').map((i) => i.kind)).toEqual(['fixed']);
+    });
+    it('un refus de création masque aussi le rattachement', () => {
+      const p = plan();
+      p.items.push({ kind: 'dismiss', key: 'fixed/a/LOYER AGENCE EXEMPLE/expense' });
+      expect(insights(p, '2026-03-10')).toEqual([]);
+    });
+    it('ne transforme pas une ressemblance en hausse de tarif', () => {
+      expect(insights(plan({ amount: 840 }), '2026-03-10').map((i) => i.kind)).toEqual(['link']);
+    });
+  });
 });

@@ -31,6 +31,8 @@ export interface Instalment {
 export interface PlanData {
   version: string;
   items: PlanItem[];
+  /** Réglages enregistrés mais illisibles : ignorés, jamais effacés. */
+  unreadable?: number;
   accounts: {
     id: number;
     uid: string;

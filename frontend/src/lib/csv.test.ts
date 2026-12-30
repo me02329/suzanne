@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectCsvDelimiter, guessColumn, parseCsvPreview, splitCsvLine } from './csv';
+import { detectCsvDelimiter, splitCsvCells } from '@suzanne/shared';
+import { guessColumn, parseCsvPreview } from './csv';
 
 describe('CSV helpers', () => {
   it('detects common delimiters', () => {
@@ -9,7 +10,7 @@ describe('CSV helpers', () => {
   });
 
   it('splits quoted CSV lines with escaped quotes', () => {
-    expect(splitCsvLine('"2026-05-28";"12,50";"Achat ""test"""', ';')).toEqual([
+    expect(splitCsvCells('"2026-05-28";"12,50";"Achat ""test"""', ';')).toEqual([
       '2026-05-28',
       '12,50',
       'Achat "test"',

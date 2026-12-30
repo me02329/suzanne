@@ -14,3 +14,4 @@ export * from './fees.js';
 export * from './rebalance.js';
 export * from './wealthReturn.js';
 export * from './projection.js';
+export * from './averages.js';

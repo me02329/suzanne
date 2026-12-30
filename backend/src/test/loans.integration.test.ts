@@ -91,3 +91,30 @@ describe('prêts : rattacher une opération existante', () => {
     await api.post(`/api/users/${u}/loans/${auto}/link`).send({ transaction_id: pay, interest_amount: 100 }).expect(400);
   });
 });
+
+describe('prêts : même reste dû partout (ADR 0002)', () => {
+  it('avec un relevé, la page Prêts et les soldes de comptes sont d’accord', async () => {
+    const { u, courant, tx, loans } = await setup();
+    const add = async (name: string, balance: number) => (await api.post(`/api/users/${u}/accounts`)
+      .send({ name, type: 'loan', currency: 'EUR', initial_balance: balance, initial_balance_date: '2026-01-10' }).expect(201)).body.id as number;
+    const snap = (account_id: number, date: string, balance: number) => api.post(`/api/users/${u}/account-snapshots`).send({ account_id, date, balance }).expect(200);
+    const immo = await add('Immo', -118000);
+    const ancien = await add('Relevé antérieur', -5000);
+    const simple = await add('Sans relevé', -900);
+    await tx({ type: 'transfer', amount: 500, date: '2026-06-05', account_id: courant, to_account_id: immo });
+    await tx({ type: 'transfer', amount: 600, date: '2026-12-05', account_id: courant, to_account_id: immo });
+    await tx({ type: 'transfer', amount: 70, date: '2026-01-05', account_id: courant, to_account_id: ancien });
+    await tx({ type: 'transfer', amount: 40, date: '2026-01-02', account_id: courant, to_account_id: simple });
+    await tx({ type: 'transfer', amount: 100, date: '2026-02-02', account_id: courant, to_account_id: simple });
+    await snap(immo, '2026-11-30', -98600);
+    await snap(ancien, '2026-01-03', -4800);
+    const list = await loans() as Array<{ account_id: number; outstanding: number; principal: number; repaid: number; series: Array<{ outstanding: number }> } & Record<string, unknown>>;
+    const dash = (await api.get(`/api/users/${u}/dashboard?month=2026-12&currency=EUR`).expect(200)).body as { account_balances: Array<{ account_id: number; signed_balance: number }> };
+    for (const l of list) {
+      expect(l.outstanding).toBe(-dash.account_balances.find((b) => b.account_id === l.account_id)!.signed_balance);
+      expect(l.principal - l.repaid).toBeCloseTo(l.outstanding, 2);
+      expect(l.series.at(-1)!.outstanding).toBe(l.outstanding);
+    }
+    expect(list.find((l) => l.account_id === immo)).toMatchObject({ outstanding: 98000 });
+  });
+});

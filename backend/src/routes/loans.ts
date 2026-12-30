@@ -5,6 +5,7 @@ import { asyncHandler, HttpError } from '../middleware/errors.js';
 import { assertCategoryOwned } from '../lib/transactionHelpers.js';
 import { idParam } from '../lib/validation.js';
 import { round2 } from '../lib/money.js';
+import { loanHistory } from '../lib/loans.js';
 
 // Prêts : un compte par prêt.
 // - « loan » (Emprunt) : on me prête. Le compte descend sous 0 quand je reçois
@@ -12,8 +13,9 @@ import { round2 } from '../lib/money.js';
 //   remboursement : reste dû = −solde.
 // - « receivable » (Prêt accordé) : je prête. Le compte monte quand je verse
 //   l'argent et redescend quand on me rembourse : reste dû = solde.
-// Le résumé se calcule à partir des lignes du compte (solde initial compris) ;
-// les relevés de solde ne s'appliquent pas à ces comptes.
+// Le résumé suit la règle de solde commune (ADR 0002, lib/loans.ts) : dernier
+// relevé, ou solde initial, plus les lignes postérieures. Le reste dû est donc
+// le même ici, dans Comptes et sur l'Accueil.
 export const loansRouter = Router();
 
 type Movement = { transaction_id: number; date: string; description: string | null; kind: string; amount: number; category_id: number | null };
@@ -127,6 +129,10 @@ loansRouter.get('/users/:user_id/loans', asyncHandler(async (req, res) => {
     select: { account_id: true, amount: true, category_id: true, transaction: { select: { id: true, date: true, description: true, kind: true } } },
   });
 
+  const snapshots = accounts.length === 0 ? [] : await prisma.accountSnapshot.findMany({
+    where: { user_id, account_id: { in: accounts.map((a) => a.id) } }, select: { account_id: true, date: true, balance: true },
+  });
+
   res.json(accounts.map((account) => {
     // Sens « dette » : + = je dois (emprunt) / on me doit (prêt accordé).
     const sign = account.type === 'loan' ? -1 : 1;
@@ -142,21 +148,12 @@ loansRouter.get('/users/:user_id/loans', asyncHandler(async (req, res) => {
       }))
       .sort((a, b) => a.date.localeCompare(b.date) || a.transaction_id - b.transaction_id);
 
-    let outstanding = round2(sign * account.initial_balance);
-    let principal = Math.max(0, outstanding);
-    let repaid = 0;
-    let lastRepayment: string | null = null;
-    const series: Array<{ date: string; outstanding: number }> = [];
-    const start = account.initial_balance !== 0 ? account.initial_balance_date.toISOString().slice(0, 10) : movements[0]?.date ?? null;
-    if (account.initial_balance !== 0 && start) series.push({ date: start, outstanding });
-    for (const m of movements) {
-      const delta = round2(sign * m.amount); // + : la dette augmente ; − : remboursement
-      if (delta > 0) principal = round2(principal + delta);
-      else { repaid = round2(repaid - delta); lastRepayment = m.date; }
-      outstanding = round2(outstanding + delta);
-      series.push({ date: m.date, outstanding });
-    }
-    const settled = Math.abs(outstanding) < 0.005 && movements.length > 0;
+    const h = loanHistory(
+      sign,
+      { date: account.initial_balance_date.toISOString().slice(0, 10), balance: account.initial_balance },
+      movements,
+      snapshots.filter((r) => r.account_id === account.id).map((r) => ({ date: r.date.toISOString().slice(0, 10), balance: r.balance })),
+    );
     return {
       account_id: account.id,
       name: account.name,
@@ -164,14 +161,14 @@ loansRouter.get('/users/:user_id/loans', asyncHandler(async (req, res) => {
       currency: account.currency,
       archived: account.archived,
       institution_id: account.institution_id,
-      principal,
-      repaid,
-      outstanding,
-      status: settled || (account.archived && outstanding <= 0.005) ? 'settled' : 'active',
-      start_date: start,
-      last_repayment_date: lastRepayment,
-      settled_date: settled ? movements[movements.length - 1]!.date : null,
-      series,
+      principal: h.principal,
+      repaid: h.repaid,
+      outstanding: h.outstanding,
+      status: h.settled || (account.archived && h.outstanding <= 0.005) ? 'settled' : 'active',
+      start_date: h.start,
+      last_repayment_date: h.lastRepayment,
+      settled_date: h.settledDate,
+      series: h.series,
       movements: movements.reverse(),
     };
   }));

@@ -5,7 +5,7 @@ import { asyncHandler } from '../middleware/errors.js';
 import { currencyQuery, dateString, idParam } from '../lib/validation.js';
 import { round2 } from '../lib/money.js';
 import { buildFx } from '../lib/fxHelper.js';
-import { addMonthsUtc, startOfUtcDay } from '../lib/dates.js';
+import { startOfUtcDay } from '../lib/dates.js';
 import { categoryTypeLookup, LINE_SELECT, professionalAccountFilter, txFlows, type Flow } from '../lib/ledger.js';
 
 export const statisticsRouter = Router();
@@ -276,13 +276,15 @@ function buildYearlyCashflow(transactions: StatsTx[], from: Date, to: Date) {
   }));
 }
 
+/** Début de période : des mois civils entiers, mois en cours compris (« 12 mois »
+ *  = ce mois-ci et les 11 précédents, comme l'Accueil). */
 function rangeStart(range: z.infer<typeof rangeSchema>, today: Date, earliest: Date): Date {
+  const back = (months: number) => new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - (months - 1), 1));
   switch (range) {
-    case '3m': return addMonthsUtc(today, -3);
-    case '6m': return addMonthsUtc(today, -6);
-    case '1y': return addMonthsUtc(today, -12);
-    case '2y': return addMonthsUtc(today, -24);
+    case '3m': return back(3);
+    case '6m': return back(6);
+    case '2y': return back(24);
     case 'all': return startOfUtcDay(earliest);
-    case 'custom': return addMonthsUtc(today, -12);
+    default: return back(12);
   }
 }

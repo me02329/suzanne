@@ -17,7 +17,8 @@ export function disabled(p: PlanData, key: string) {
 }
 
 export interface Insight {
-  kind: 'rule' | 'fixed' | 'variable' | 'increase' | 'annual';
+  /** `link` : un récurrent suivi ressemble déjà à ces opérations, on propose de les y rattacher. */
+  kind: 'rule' | 'link' | 'fixed' | 'variable' | 'increase' | 'annual';
   key: string;
   op: Operation;
   pattern: string;
@@ -25,10 +26,35 @@ export interface Insight {
   low: number;
   high: number;
   recurring?: number;
+  /** Opérations à rattacher (`link`). */
+  ops?: number[];
 }
 const day = 86400000;
 const gap = (a: string, b: string) => Math.round((Date.parse(a) - Date.parse(b)) / day);
 const median = (nums: number[]) => [...nums].sort((a, b) => a - b)[Math.floor(nums.length / 2)] ?? 0;
+
+const words = (text: string) =>
+  text.toUpperCase().normalize('NFD').replace(/\p{M}/gu, '').split(/[^A-Z]+/).filter((w) => w.length >= 4);
+const near = (a: number, b: number, ratio: number) => Math.abs(a - b) <= Math.max(0.5, b * ratio);
+const dayGap = (a: number, b: number) => Math.min(Math.abs(a - b), 30 - Math.abs(a - b));
+
+/**
+ * Récurrent déjà suivi qui correspond à ces opérations sous un autre nom
+ * (« Loyer » / « LOYER AGENCE X ») : même compte, même sens, même cadence, et
+ * soit montant et jour voisins, soit un mot commun et un montant comparable.
+ * Rien si plusieurs récurrents conviennent, ou s'il suit déjà un autre marchand.
+ */
+function lookalike(p: PlanData, group: Operation[], frequency: 'monthly' | 'yearly') {
+  const op = group[0]!;
+  const found = p.recurring.filter((r) => {
+    if (!r.active || r.account_id !== op.account || r.type !== op.type || r.frequency !== frequency || (r.interval || 1) !== 1) return false;
+    if (p.history.some((t) => t.recurring === r.id && t.merchant !== op.merchant && t.label !== r.description)) return false;
+    const shared = words(r.description).some((w) => words(op.merchant).includes(w));
+    if (shared && near(op.amount, r.amount, 0.3)) return true;
+    return near(op.amount, r.amount, 0.05) && (r.day_of_month == null || dayGap(r.day_of_month, Number(op.date.slice(8, 10))) <= 6);
+  });
+  return found.length === 1 ? found[0] : undefined;
+}
 
 export function insights(p: PlanData, today: string): Insight[] {
   const groups = new Map<string, Operation[]>();
@@ -51,18 +77,16 @@ export function insights(p: PlanData, today: string): Insight[] {
       low = Math.min(...amounts),
       high = Math.max(...amounts),
       recurring?: number,
+      ops?: number[],
     ) => {
-      const key =
-        kind +
-        '/' +
-        p.accounts.find((a) => a.id === op.account)?.uid +
-        '/' +
-        pattern +
-        '/' +
-        op.type +
-        (kind === 'increase' ? '/' + high : '');
+      const keyOf = (k: Insight['kind']) =>
+        [k, p.accounts.find((a) => a.id === op.account)?.uid, pattern, op.type].join('/') +
+        (k === 'increase' ? '/' + high : '');
+      const key = keyOf(kind);
+      // Une création de récurrent déjà refusée ne revient pas sous forme de rattachement.
+      if (kind === 'link' && disabled(p, keyOf('fixed'))) return;
       if (!disabled(p, key) && !disabled(p, kind))
-        out.push({ key, kind, pattern, op, low, high, recurring, count: group.length });
+        out.push({ key, kind, pattern, op, low, high, recurring, ops, count: ops?.length ?? group.length });
     };
     if (
       group.length >= 3 &&
@@ -99,7 +123,7 @@ export function insights(p: PlanData, today: string): Insight[] {
       gap(op.date, before.date) >= 350 &&
       gap(op.date, before.date) <= 380
     ) {
-      add('annual');
+      if (!lookalike(p, group, 'yearly')) add('annual');
       continue;
     }
     if (
@@ -107,6 +131,15 @@ export function insights(p: PlanData, today: string): Insight[] {
       !group.slice(1, 3).every((t, i) => gap(group[i]!.date, t.date) >= 24 && gap(group[i]!.date, t.date) <= 38)
     )
       continue;
+    const same = lookalike(p, group, 'monthly');
+    if (same) {
+      // Seulement les échéances déjà passées : rattacher une opération d'une
+      // échéance encore en attente la ferait créer une seconde fois.
+      const done = same.last_executed ? same.last_executed.slice(0, 10) : null;
+      const ops = group.filter((t) => t.recurring == null && done && gap(t.date, done) <= 6).map((t) => t.id);
+      if (ops.length) add('link', undefined, undefined, same.id, ops);
+      continue;
+    }
     if (amounts.slice(0, 3).every((n) => n === op.amount)) add('fixed');
     else if (op.type === 'expense' && op.label.toUpperCase().includes(pattern)) add('variable');
   }
@@ -140,17 +173,20 @@ export function cashPlan(
   today: string,
   scenario: PlanKind<'cash'>['scenario'],
 ) {
-  const config = ofKind(p, 'cash')[0];
-  const salary = p.recurring.find(
-    (r) => r.active && r.uid === config?.salary && r.account_id === account.id && r.type === 'income',
-  );
+  const config = ofKind(p, 'cash').find((c) => c.account === account.uid);
+  // Sans réglage pour ce compte : jusqu'au prochain salaire (le plus gros revenu
+  // mensuel). « Fin de mois » choisi par l'utilisateur (salary: null) est respecté.
+  const incomes = p.recurring.filter((r) => r.active && r.account_id === account.id && r.type === 'income');
+  const salary = config
+    ? incomes.find((r) => r.uid === config.salary)
+    : incomes.filter((r) => r.frequency === 'monthly' && (r.interval || 1) === 1).sort((a, b) => b.amount - a.amount)[0];
   const end = (salary && nextRecurringOccurrence(salary, new Date(today))) || shiftMonth(today.slice(0, 7), 1) + '-01';
   const days = Math.max(1, gap(end, today));
   const events: { date: string; label: string; amount: number; source: 'bill' | 'card' | 'recurring' | 'pending' }[] =
     [];
   const loans = ofKind(p, 'loan');
   const cards = ofKind(p, 'card').filter((c) => c.payer === account.uid);
-  const reserve = config?.account === account.uid ? config.reserve : 0;
+  const reserve = config?.reserve ?? 0;
   for (const r of p.recurring) {
     if (!r.active || (r.account_id !== account.id && r.to_account_id !== account.id)) continue;
     const incoming = r.type === 'income' || r.to_account_id === account.id;
@@ -257,6 +293,7 @@ export function cashPlan(
     reserve,
     available,
     variable,
+    salary: salary?.uid ?? null,
     daily: cents(available / days),
     remaining,
   };

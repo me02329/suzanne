@@ -3,25 +3,16 @@ import { prisma } from '../prisma.js';
 import { HttpError } from '../middleware/errors.js';
 import { fetchExchangeRate } from './fx.js';
 import { round2 } from './money.js';
+import { lineSide, txFlows, type AccountFilter, type CategoryTypeOf, type Flow, type LineLike, type Side } from '@suzanne/shared';
+
+export { lineSide, txFlows };
+export type { AccountFilter, CategoryTypeOf, Flow, LineLike, Side };
 
 // Cœur du modèle comptable (cf. docs/ARCHITECTURE-ledger.md). Une opération a
 // un genre (`kind`) et des lignes signées. TOUTES les lectures « dépensé /
 // reçu » passent par `txFlows`, et toutes les écritures par `buildLines`.
 
 export type Kind = TransactionKind;
-export type Side = 'expense' | 'income';
-
-export interface LineLike {
-  account_id: number | null;
-  category_id: number | null;
-  amount: number;
-  refund: boolean;
-  /** Ligne de remboursement : dépense remboursée par cette ligne. */
-  refund_of_id?: number | null;
-  note?: string | null;
-  position?: number;
-}
-
 export interface LedgerTx {
   id: number;
   kind: Kind | string;
@@ -29,8 +20,6 @@ export interface LedgerTx {
   refunds_transaction_id?: number | null;
   lines: LineLike[];
 }
-
-export type CategoryTypeOf = (categoryId: number) => Side | undefined;
 
 // Projection Prisma minimale pour les agrégations.
 export const LINE_SELECT = { account_id: true, category_id: true, amount: true, refund: true, refund_of_id: true } as const;
@@ -49,53 +38,10 @@ export const LINES_ORDERED = { orderBy: [{ position: 'asc' as const }, { id: 'as
 // Lecture
 // ---------------------------------------------------------------------------
 
-/** Côté (dépense/revenu) d'une ligne, ou null si l'opération n'en a pas. */
-export function lineSide(kind: string, line: LineLike, categoryType: CategoryTypeOf): Side | null {
-  if (kind !== 'standard') return null;
-  if (line.category_id != null) {
-    const type = categoryType(line.category_id);
-    if (type) return type;
-  }
-  if (line.refund) return 'expense';
-  return line.amount < 0 ? 'expense' : 'income';
-}
-
-export interface Flow {
-  side: Side;
-  category_id: number | null;
-  account_id: number | null;
-  /** Montant positif dans le sens du côté : dépensé (côté dépenses, un
-   *  remboursement est négatif) ou reçu (côté revenus). Devise du compte. */
-  value: number;
-  refund: boolean;
-  refund_of_id: number | null;
-}
-
-/** Comptes exclus des finances personnelles (comptes professionnels). */
-export type AccountFilter = (accountId: number | null) => boolean;
-
 /** Filtre des comptes professionnels d'un profil (leurs lignes ne sont ni dépense ni revenu perso). */
 export async function professionalAccountFilter(user_id: number): Promise<AccountFilter> {
   const ids = new Set((await prisma.account.findMany({ where: { user_id, professional: true }, select: { id: true } })).map((a) => a.id));
   return (accountId) => accountId != null && ids.has(accountId);
-}
-
-export function txFlows(tx: Pick<LedgerTx, 'kind' | 'lines'>, categoryType: CategoryTypeOf, excluded?: AccountFilter): Flow[] {
-  const out: Flow[] = [];
-  for (const line of tx.lines) {
-    if (excluded?.(line.account_id)) continue;
-    const side = lineSide(tx.kind, line, categoryType);
-    if (!side) continue;
-    out.push({
-      side,
-      category_id: line.category_id,
-      account_id: line.account_id,
-      value: side === 'expense' ? -line.amount : line.amount,
-      refund: line.refund || (side === 'expense' && line.amount > 0),
-      refund_of_id: line.refund_of_id ?? null,
-    });
-  }
-  return out;
 }
 
 export function categoryTypeLookup(categories: Array<{ id: number; type: string }>): CategoryTypeOf {
@@ -277,7 +223,7 @@ export async function buildLines(db: Db, user_id: number, input: LegacyInput, se
 
   if (splits.length > 0) {
     const total = round2(splits.reduce((s, x) => s + x.amount, 0));
-    if (Math.abs(total - amount) > 0.01) throw new HttpError(400, 'La ventilation doit totaliser le montant de la transaction');
+    if (Math.abs(total - amount) > 0.01) throw new HttpError(400, 'La ventilation doit totaliser le montant de l’opération');
     for (const s of splits) {
       if (!categories.has(s.category_id)) throw new HttpError(400, 'Catégorie de ventilation introuvable');
       if (!(s.amount > 0)) throw new HttpError(400, 'Chaque part de ventilation doit être positive');
@@ -309,7 +255,7 @@ async function refundLines(
 ) {
   const ids = allocations.map((a) => a.expense_transaction_id);
   if (new Set(ids).size !== ids.length) throw new HttpError(400, 'Chaque dépense remboursée ne peut apparaître qu’une fois');
-  if (selfId != null && ids.includes(selfId)) throw new HttpError(400, 'Une transaction ne peut pas se rembourser elle-même');
+  if (selfId != null && ids.includes(selfId)) throw new HttpError(400, 'Une opération ne peut pas se rembourser elle-même');
   const allocated = round2(allocations.reduce((s, a) => s + a.amount, 0));
   if (allocated - amount > 0.01) throw new HttpError(400, 'Les remboursements alloués ne peuvent pas dépasser le revenu');
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronDown } from 'lucide-react';
-import type { Account, Category, Transaction } from '@suzanne/shared';
+import { flowTotals, type Account, type Category, type Transaction } from '@suzanne/shared';
 import { money, txLabel } from '../../lib/format';
 import type { SelectionState } from './useSelection';
 import { formatDayHeader, formatTxDay, groupByDay, isReadOnly, txAmountLabel, txTone } from './txUtils';
@@ -89,13 +89,11 @@ export function JournalList({ rows, grouped, emptyMessage, categoryById, account
         return (
           <section key={group.day || 'all'} className={isCollapsed ? 'jr-day collapsed' : 'jr-day'}>
             {grouped && (() => {
-              // Solde du jour : revenus − dépenses (transferts et comptes pro exclus,
-              // comme le résumé du journal).
-              const net = group.rows.reduce((sum, tx) => {
-                if (accountById.get(tx.account_id ?? -1)?.professional) return sum;
-                return tx.type === 'income' ? sum + tx.amount : tx.type === 'expense' ? sum - tx.amount : sum;
-              }, 0);
-              const hasFlows = group.rows.some((tx) => tx.type !== 'transfer');
+              // Solde du jour : revenus − dépenses, avec les règles du résumé du
+              // journal (ni virements, ni bourse, ni comptes pro).
+              const day = flowTotals(group.rows, (id) => categoryById.get(id)?.type, (id) => id != null && Boolean(accountById.get(id)?.professional));
+              const net = day.income - day.expenses;
+              const hasFlows = group.rows.some((tx) => tx.kind === 'standard');
               return (
                 <h3 className="jr-day-head">
                   <button type="button" className="jr-day-toggle" aria-expanded={!isCollapsed} onClick={() => toggleDay(group.day)}>
