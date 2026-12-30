@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { AiProviderError } from '../ai/client.js';
+import { validationMessage } from '../lib/validationMessage.js';
 
 export function asyncHandler(fn: (req: Request, res: Response, next: NextFunction) => Promise<unknown>) {
   return (req: Request, res: Response, next: NextFunction) => {
@@ -19,7 +20,7 @@ export class HttpError extends Error {
 
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction) {
   if (err instanceof ZodError) {
-    res.status(400).json({ error: 'Invalid request', issues: err.issues });
+    res.status(400).json({ error: validationMessage(err), issues: err.issues });
     return;
   }
   if (err instanceof HttpError) {
@@ -38,6 +39,8 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     // 23505 : même violation d'unicité, remontée avec le code SQLSTATE brut par
     // l'adaptateur PGlite (mode local, ADR 0011) au lieu du P2002 de Prisma.
     if (prisma.code === 'P2002' || prisma.code === '23505') { res.status(409).json({ error: 'Cette entrée existe déjà.' }); return; }
+    // Clé étrangère absente : profil, compte ou catégorie supprimés entre-temps.
+    if (prisma.code === 'P2003' || prisma.code === '23503') { res.status(404).json({ error: 'Élément lié introuvable : il a peut-être été supprimé. Actualise la page.' }); return; }
     if (prisma.code === 'P2025') { res.status(404).json({ error: 'Ressource introuvable.' }); return; }
     res.status(500).json({ error: 'Erreur de base de données.' });
     return;

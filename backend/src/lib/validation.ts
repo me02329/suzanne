@@ -1,10 +1,14 @@
 import { z } from 'zod';
 import { round2 } from './money.js';
 import { normalizeCurrency } from './fx.js';
+import { patchOf } from './patchSchema.js';
 
 const amount = z.coerce.number().positive().transform(round2);
 const signedAmount = z.coerce.number().transform(round2);
 const currencyCode = z.string().trim().min(3).max(3).transform(normalizeCurrency);
+
+// « false » et « 0 » envoyés en texte restent faux (z.coerce.boolean les rendrait vrais).
+const flag = z.preprocess((v) => (v === 'false' || v === '0' ? false : v), z.coerce.boolean());
 
 export const idParam = z.coerce.number().int().positive();
 export const dateString = z.string()
@@ -44,15 +48,15 @@ export const createAccountSchema = z.object({
   initial_balance: z.coerce.number().default(0).transform(round2),
   initial_balance_date: dateString,
 });
-export const updateAccountSchema = createAccountSchema.partial().extend({
-  archived: z.coerce.boolean().optional(),
+export const updateAccountSchema = patchOf(createAccountSchema).extend({
+  archived: flag.optional(),
 });
 // Champs propres aux comptes d'investissement (création et modification).
 export const investmentAccountFields = z.object({
-  orders_affect_cash: z.preprocess((v) => (v === 'false' || v === '0' ? false : v), z.coerce.boolean()).optional(),
+  orders_affect_cash: flag.optional(),
   fiscal_start_date: dateString.nullish(),
   // Compte professionnel (société) : hors des finances personnelles.
-  professional: z.preprocess((v) => (v === 'false' || v === '0' ? false : v), z.coerce.boolean()).optional(),
+  professional: flag.optional(),
   // Bien : prêt qui le finance (compte de type emprunt du même profil).
   linked_account_id: z.coerce.number().int().positive().nullable().optional(),
   // Frais annuels en % (0 à 10).
@@ -66,7 +70,7 @@ export const createCategorySchema = z.object({
   icon: z.string().trim().max(80).nullish(),
   description: z.string().trim().max(500).nullish(),
 });
-export const updateCategorySchema = createCategorySchema.partial();
+export const updateCategorySchema = patchOf(createCategorySchema);
 
 const tagIdsArray = z.array(z.coerce.number().int().positive()).max(20).optional();
 const transactionSplits = z.array(z.object({
@@ -88,44 +92,44 @@ export const createTransactionSchema = z.object({
   type: z.enum(['expense', 'income', 'transfer']),
   date: dateString,
   description: z.string().trim().max(500).nullish(),
-  cleared: z.coerce.boolean().optional(),
+  cleared: flag.optional(),
   tag_ids: tagIdsArray,
   splits: transactionSplits,
   refund_allocations: refundAllocations,
   refunds_transaction_id: z.coerce.number().int().positive().nullish(),
 }).superRefine((data, ctx) => {
   if (data.refunds_transaction_id != null && data.refund_allocations && data.refund_allocations.length > 0) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Utilise soit un lien de remboursement simple, soit des allocations multiples' });
+    ctx.addIssue({ code: 'custom', message: 'Utilise soit un lien de remboursement simple, soit des allocations multiples' });
   }
   if (data.refunds_transaction_id != null && data.type !== 'income') {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Seul un revenu peut rembourser une dépense' });
+    ctx.addIssue({ code: 'custom', message: 'Seul un revenu peut rembourser une dépense' });
   }
   if (data.refund_allocations && data.refund_allocations.length > 0) {
     if (data.type !== 'income') {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Seul un revenu peut porter des allocations de remboursement' });
+      ctx.addIssue({ code: 'custom', message: 'Seul un revenu peut porter des allocations de remboursement' });
     }
     const total = round2(data.refund_allocations.reduce((sum, allocation) => sum + allocation.amount, 0));
     if (total - data.amount > 0.01) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Les remboursements alloués ne peuvent pas dépasser le revenu' });
+      ctx.addIssue({ code: 'custom', message: 'Les remboursements alloués ne peuvent pas dépasser le revenu' });
     }
   }
   if (data.splits && data.splits.length > 0) {
     if (data.type === 'transfer') {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Un transfert ne peut pas être ventilé' });
+      ctx.addIssue({ code: 'custom', message: 'Un virement ne peut pas être ventilé' });
     }
     const total = round2(data.splits.reduce((sum, split) => sum + split.amount, 0));
     if (Math.abs(total - data.amount) > 0.01) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'La ventilation doit totaliser le montant de la transaction' });
+      ctx.addIssue({ code: 'custom', message: 'La ventilation doit totaliser le montant de l’opération' });
     }
   }
   if (data.type !== 'transfer') return;
   if (!data.account_id || !data.to_account_id) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Un transfert exige un compte source et un compte destination' });
+    ctx.addIssue({ code: 'custom', message: 'Un virement exige un compte source et un compte destination' });
   } else if (data.account_id === data.to_account_id) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Les comptes source et destination doivent être différents' });
+    ctx.addIssue({ code: 'custom', message: 'Les comptes source et destination doivent être différents' });
   }
 });
-export const updateTransactionSchema = z.object({
+export const updateTransactionSchema = patchOf(z.object({
   account_id: z.coerce.number().int().positive().nullish(),
   to_account_id: z.coerce.number().int().positive().nullish(),
   category_id: z.coerce.number().int().positive().nullish(),
@@ -134,31 +138,31 @@ export const updateTransactionSchema = z.object({
   type: z.enum(['expense', 'income', 'transfer']),
   date: dateString,
   description: z.string().trim().max(500).nullish(),
-  cleared: z.coerce.boolean().optional(),
+  cleared: flag.optional(),
   tag_ids: tagIdsArray,
   splits: transactionSplits,
   refund_allocations: refundAllocations,
   refunds_transaction_id: z.coerce.number().int().positive().nullish(),
-}).partial().superRefine((data, ctx) => {
+})).superRefine((data, ctx) => {
   if (data.refunds_transaction_id != null && data.refund_allocations && data.refund_allocations.length > 0) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Utilise soit un lien de remboursement simple, soit des allocations multiples' });
+    ctx.addIssue({ code: 'custom', message: 'Utilise soit un lien de remboursement simple, soit des allocations multiples' });
   }
   if (data.refund_allocations && data.refund_allocations.length > 0 && data.type && data.type !== 'income') {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Seul un revenu peut porter des allocations de remboursement' });
+    ctx.addIssue({ code: 'custom', message: 'Seul un revenu peut porter des allocations de remboursement' });
   }
   if (data.refund_allocations && data.refund_allocations.length > 0 && data.amount != null) {
     const total = round2(data.refund_allocations.reduce((sum, allocation) => sum + allocation.amount, 0));
     if (total - data.amount > 0.01) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Les remboursements alloués ne peuvent pas dépasser le revenu' });
+      ctx.addIssue({ code: 'custom', message: 'Les remboursements alloués ne peuvent pas dépasser le revenu' });
     }
   }
   if (data.splits && data.splits.length > 0 && data.type === 'transfer') {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Un transfert ne peut pas être ventilé' });
+    ctx.addIssue({ code: 'custom', message: 'Un virement ne peut pas être ventilé' });
   }
   if (data.splits && data.splits.length > 0 && data.amount != null) {
     const total = round2(data.splits.reduce((sum, split) => sum + split.amount, 0));
     if (Math.abs(total - data.amount) > 0.01) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'La ventilation doit totaliser le montant de la transaction' });
+      ctx.addIssue({ code: 'custom', message: 'La ventilation doit totaliser le montant de l’opération' });
     }
   }
 });
@@ -172,13 +176,13 @@ export const createTagRuleSchema = z.object({
   pattern: z.string().trim().min(1).max(120),
   tag_id: z.coerce.number().int().positive(),
 });
-export const updateTagSchema = createTagSchema.partial();
+export const updateTagSchema = patchOf(createTagSchema);
 
 export const linkRecurringSchema = z.object({
   recurring_transaction_id: z.coerce.number().int().positive().nullable(),
-  sync_description: z.coerce.boolean().default(false),
-  sync_amount: z.coerce.boolean().default(false),
-  sync_category_account: z.coerce.boolean().default(true),
+  sync_description: flag.default(false),
+  sync_amount: flag.default(false),
+  sync_category_account: flag.default(true),
 });
 
 export const createBudgetSchema = z.object({
@@ -186,8 +190,8 @@ export const createBudgetSchema = z.object({
   month: monthString,
   amount_limit: amount,
   // Optionnels sans défaut : omis = conserver les flags existants lors d'un upsert.
-  recurring: z.coerce.boolean().optional(),
-  rollover: z.coerce.boolean().optional(),
+  recurring: flag.optional(),
+  rollover: flag.optional(),
 });
 
 const recurringFields = z.object({
@@ -202,7 +206,7 @@ const recurringFields = z.object({
   interval: z.coerce.number().int().min(1).max(120).default(1),
   day_of_month: z.coerce.number().int().min(1).max(31).nullish(),
   month_of_year: z.coerce.number().int().min(1).max(12).nullish(),
-  active: z.coerce.boolean().default(true),
+  active: flag.default(true),
   end_date: dateString.nullish(),
 });
 export const createRecurringSchema = recurringFields.superRefine((r, ctx) => {
@@ -212,7 +216,7 @@ export const createRecurringSchema = recurringFields.superRefine((r, ctx) => {
 });
 // Mise à jour partielle : la cohérence du virement est vérifiée par la route,
 // sur le résultat fusionné avec l'existant.
-export const updateRecurringSchema = recurringFields.partial();
+export const updateRecurringSchema = patchOf(recurringFields);
 
 export const createInstitutionSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -222,7 +226,7 @@ export const createCategoryRuleSchema = z.object({
   pattern: z.string().trim().min(1).max(120),
   category_id: z.coerce.number().int().positive(),
 });
-export const updateCategoryRuleSchema = createCategoryRuleSchema.partial();
+export const updateCategoryRuleSchema = patchOf(createCategoryRuleSchema);
 
 export const createSavingsGoalSchema = z.object({
   name: z.string().trim().min(1).max(160),
@@ -232,7 +236,7 @@ export const createSavingsGoalSchema = z.object({
   color: z.string().trim().min(1).default('#4f46e5'),
   account_id: z.coerce.number().int().positive().nullish(),
 });
-export const updateSavingsGoalSchema = createSavingsGoalSchema.partial();
+export const updateSavingsGoalSchema = patchOf(createSavingsGoalSchema);
 
 export const contributeSavingsGoalSchema = z.object({
   amount,
@@ -258,15 +262,15 @@ const billShape = z.object({
   pattern: z.string().trim().max(160).nullish(),
   account_id: z.coerce.number().int().positive().nullish(),
   category_id: z.coerce.number().int().positive().nullish(),
-  active: z.coerce.boolean().default(true),
+  active: flag.default(true),
 });
 const billRangeCheck = (data: { amount_min?: number; amount_max?: number }, ctx: z.RefinementCtx) => {
   if (data.amount_min != null && data.amount_max != null && data.amount_min > data.amount_max) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'La fourchette est inversée : le minimum dépasse le maximum' });
+    ctx.addIssue({ code: 'custom', message: 'La fourchette est inversée : le minimum dépasse le maximum' });
   }
 };
 export const createBillSchema = billShape.superRefine(billRangeCheck);
-export const updateBillSchema = billShape.partial().superRefine(billRangeCheck);
+export const updateBillSchema = patchOf(billShape).superRefine(billRangeCheck);
 
 export const createAccountSnapshotSchema = z.object({
   account_id: z.coerce.number().int().positive(),
@@ -291,7 +295,7 @@ export const createHoldingSchema = z.object({
   asset_class: assetClass.default('equity'),
   currency: currencyCode.default('EUR'),
 });
-export const updateHoldingSchema = createHoldingSchema.partial().omit({ account_id: true });
+export const updateHoldingSchema = patchOf(createHoldingSchema).omit({ account_id: true });
 
 export const createHoldingOrderSchema = z.object({
   side: z.enum(['buy', 'sell']),
@@ -301,7 +305,7 @@ export const createHoldingOrderSchema = z.object({
   unit_price: z.coerce.number().min(0).transform((n) => Math.round(n * 1e6) / 1e6),
   fee: z.coerce.number().min(0).default(0).transform(round2),
 });
-export const updateHoldingOrderSchema = createHoldingOrderSchema.partial();
+export const updateHoldingOrderSchema = patchOf(createHoldingOrderSchema);
 
 const alertShape = z.object({
   type: z.enum(['account_balance', 'transaction_amount', 'stale_snapshot', 'goal_behind']),
@@ -309,26 +313,26 @@ const alertShape = z.object({
   goal_id: z.coerce.number().int().positive().nullish(),
   operator: z.enum(['lt', 'gt']).nullish(),
   threshold: z.coerce.number().nullish(),
-  active: z.coerce.boolean().default(true),
+  active: flag.default(true),
 });
 // Chaque type d'alerte a ses champs requis (le modèle DB est volontairement
 // permissif pour partager une table) : on les impose ici.
 const alertRequiredCheck = (data: z.infer<typeof alertShape>, ctx: z.RefinementCtx) => {
   if (data.type === 'account_balance' && (data.account_id == null || data.operator == null || data.threshold == null)) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Une alerte de solde requiert un compte, un opérateur et un seuil' });
+    ctx.addIssue({ code: 'custom', message: 'Une alerte de solde requiert un compte, un opérateur et un seuil' });
   }
   if (data.type === 'transaction_amount' && (data.operator == null || data.threshold == null)) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Une alerte de transaction requiert un opérateur et un seuil' });
+    ctx.addIssue({ code: 'custom', message: 'Une alerte d’opération requiert un opérateur et un seuil' });
   }
   if (data.type === 'stale_snapshot' && data.threshold == null) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Une alerte de relevé requiert un nombre de jours' });
+    ctx.addIssue({ code: 'custom', message: 'Une alerte de relevé requiert un nombre de jours' });
   }
   if (data.type === 'goal_behind' && data.goal_id == null) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Une alerte d\'objectif requiert un objectif' });
+    ctx.addIssue({ code: 'custom', message: 'Une alerte d\'objectif requiert un objectif' });
   }
 };
 export const createAlertSchema = alertShape.superRefine(alertRequiredCheck);
-export const updateAlertSchema = alertShape.partial();
+export const updateAlertSchema = patchOf(alertShape);
 
 // Pièce jointe : reçus/justificatifs. On limite aux images et PDF, 8 Mo max
 // (le contenu transite en base64 dans le corps JSON, limité à 25 Mo côté app).
@@ -382,7 +386,7 @@ export const csvImportSchema = z.object({
     type: z.string().min(1).nullish(),
   }).nullish(),
   // Passer outre le garde-fou « la colonne montant ressemble à un solde ».
-  allow_balance_like: z.coerce.boolean().optional(),
+  allow_balance_like: flag.optional(),
 });
 
 export const currencyQuery = currencyCode.default('EUR');

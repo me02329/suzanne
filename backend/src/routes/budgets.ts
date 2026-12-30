@@ -4,8 +4,10 @@ import { prisma } from '../prisma.js';
 import { asyncHandler, HttpError } from '../middleware/errors.js';
 import { computePace, previousMonths, sinkingFundCycle, suggestLimit } from '../lib/budgetEngine.js';
 import { createBudgetSchema, currencyQuery, idParam, monthString } from '../lib/validation.js';
+import { patchOf } from '../lib/patchSchema.js';
 import { buildFx } from '../lib/fxHelper.js';
 import { round2 } from '../lib/money.js';
+import { assertCategoryOwned } from '../lib/transactionHelpers.js';
 import { categoryTypeLookup, LEDGER_TX_SELECT, professionalAccountFilter, txFlows } from '../lib/ledger.js';
 
 export const budgetsRouter = Router();
@@ -104,6 +106,7 @@ async function computeBudgetStatus(user_id: number, month: string, reportCurrenc
 budgetsRouter.post('/users/:user_id/budgets', asyncHandler(async (req, res) => {
   const user_id = idParam.parse(req.params.user_id);
   const body = createBudgetSchema.parse(req.body);
+  await assertCategoryOwned(user_id, body.category_id);
   // `recurring` omis = on ne touche pas au flag existant : re-saisir une
   // limite ne doit pas désactiver silencieusement la reconduction.
   const row = await prisma.budget.upsert({
@@ -123,7 +126,7 @@ budgetsRouter.delete('/users/:user_id/budgets/:id', asyncHandler(async (req, res
   const id = idParam.parse(req.params.id);
   const existing = await prisma.budget.findFirst({ where: { id, user_id } });
   if (!existing) {
-    res.status(404).json({ error: 'Not found' });
+    res.status(404).json({ error: 'Élément introuvable. Il a peut-être été supprimé : actualise la page.' });
     return;
   }
   // Supprimer un budget reconduit signifie « arrêter cette reconduction » :
@@ -338,7 +341,7 @@ budgetsRouter.post('/users/:user_id/sinking-funds', asyncHandler(async (req, res
 budgetsRouter.patch('/users/:user_id/sinking-funds/:id', asyncHandler(async (req, res) => {
   const user_id = idParam.parse(req.params.user_id);
   const id = idParam.parse(req.params.id);
-  const body = sinkingFundSchema.partial().parse(req.body);
+  const body = patchOf(sinkingFundSchema).parse(req.body);
   await assertFundCategory(user_id, body.category_id);
   const result = await prisma.sinkingFund.updateMany({ where: { id, user_id }, data: body });
   if (result.count === 0) throw new HttpError(404, 'Provision introuvable');
@@ -364,7 +367,7 @@ export async function budgetAlerts(user_id: number, month: string, reportCurrenc
     prisma.category.findMany({ where: { user_id }, select: { id: true, name: true } }),
   ]);
   const nameOf = new Map(categories.map((c) => [c.id, c.name]));
-  const fmt = (n: number) => `${round2(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${reportCurrency}`;
+  const fmt = (n: number) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: reportCurrency }).format(round2(n));
   const out: Array<{ id: number; type: 'budget'; severity: 'warning' | 'info'; message: string }> = [];
   const describe = (label: string, limit: number, spent: number, pace: ReturnType<typeof computePace>) => {
     if (pace.status === 'over') return { severity: 'warning' as const, message: `${label} : dépassé de ${fmt(spent - limit)} (${fmt(spent)} / ${fmt(limit)})` };
