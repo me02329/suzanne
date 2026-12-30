@@ -104,7 +104,7 @@ Interface en **français et en anglais**, pensée d'abord pour le mobile.
 
 **Le reste**
 - **Analyse** : statistiques par catégorie et par marchand, santé financière, alertes (seuil de solde, grosse dépense, relevé manquant).
-- **Assistant IA** optionnel (OpenAI ou endpoint compatible, Ollama…) : il lit tes données et propose des actions que tu confirmes.
+- **Assistant IA** optionnel (OpenAI ou endpoint compatible, Ollama…) : il lit tes données et propose des actions que tu confirmes. Ta question et les données utiles (comptes, montants, libellés) partent chez le fournisseur choisi ; avec Ollama en local, elles ne sortent pas de chez toi.
 - **Sauvegardes** : automatique quotidienne (14 gardées) et manuelle, export JSON complet réimportable sans doublon, export sur mesure, CSV pour tableur.
 - Plusieurs profils, recherche globale, raccourcis clavier, thème clair / sombre, interface responsive.
 - Navigation par question : Accueil (ça va ?), Opérations (que s'est-il passé ?), Comptes (où est mon argent ?), Analyse, Planifier, Réglages (données, profils, préférences).

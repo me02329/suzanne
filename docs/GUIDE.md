@@ -25,6 +25,22 @@ _Affiché dans l'app (Réglages › Guide) ; source : `docs/GUIDE.md`, un seul t
 > argent (vers un livret, un prêt, ton PEA, ta poche) est un virement : il ne
 > gonfle ni tes dépenses ni tes revenus.
 
+## Que veux-tu prévoir ?
+
+| Ton besoin | Exemple | L'outil |
+|---|---|---|
+| Un montant **fixe** qui revient | loyer, abonnement, salaire | un [récurrent](/recurring) |
+| Une facture au montant **variable** | électricité, eau, impôts | une [facture attendue](/bills) |
+| Une **limite** à ne pas dépasser | courses, sorties | un [budget](/budgets) |
+| Une grosse dépense à **étaler** | assurance annuelle, cadeaux | une [provision](/budgets) |
+| Un **projet** à financer | voyage, apport | un [objectif](/goals) |
+| Savoir ce qu'il va te **rester** | jusqu'à la paie | les [prévisions](/forecast) |
+
+Une provision met de l'argent de côté **sur le papier** : aucun virement n'est
+fait. Un objectif, lui, est lié à un vrai compte d'épargne si tu le souhaites.
+Lier un compte ne remplit pas l'objectif : indique la part du solde que tu lui
+réserves, avec **Affecter ce que j'ai déjà**.
+
 ## Avec la synchronisation bancaire
 
 Sur un compte synchronisé, **la banque fait foi** : les opérations arrivent
@@ -56,7 +72,7 @@ catégorie, doublons probables, virements à relier).
 ### Salaire, loyer, abonnements
 
 - **Montant fixe, date fixe** → [Récurrent](/recurring) (revenu ou dépense).
-  Il alimente le [Prévisionnel](/forecast) et, sur un compte non synchronisé,
+  Il alimente les [Prévisions](/forecast) et, sur un compte non synchronisé,
   crée l'opération à la date.
 - **Montant qui varie** (électricité, eau, impôts) → [Facture
   attendue](/bills) avec une fourchette (min – max) et un mot du libellé : elle
@@ -70,13 +86,11 @@ catégorie, doublons probables, virements à relier).
 2. Crée un [récurrent](/recurring) de type **Virement**, depuis ton compte
    courant **vers le compte du prêt**, au montant de la mensualité.
 3. Si le prélèvement comprend des intérêts ou une assurance, ouvre **Tableau
-   d’amortissement** dans les prêts. Sélectionne le virement, la catégorie de
-   frais et la première échéance à venir. Calcule le tableau à taux fixe ou
-   importe celui de ta banque. Vérifie les dates et les montants avant activation.
-   Un CSV sans en-tête contient une ligne par mois, par exemple
-   `2027-01-05;650;120;30` pour 650 de capital, 120 d’intérêts et 30
-   d’assurance. Seuls les 650 réduisent la dette. Sans échéancier, Suzanne
-   traite le virement entier comme du capital.
+   d’amortissement** dans les prêts et remplis-le : par calcul (taux fixe), ou
+   avec le tableau de ta banque. Une ligne par mois, par exemple
+   `05/01/2027;650;120;30` pour 650 de capital, 120 d’intérêts et 30
+   d’assurance. Seuls les 650 réduisent la dette. Sans tableau, Suzanne traite
+   le virement entier comme du capital.
 4. Après un remboursement anticipé, enregistre le virement de capital et
    remplace le tableau par les échéances restantes du prêteur.
 
@@ -159,44 +173,72 @@ un revenu personnel.
 
 ## Préparer le mois
 
-- Dans [À vérifier](/anomalies), trois paiements mensuels similaires peuvent
-  suggérer une charge fixe ou une facture variable. Deux mensualités au nouveau
-  tarif signalent une hausse. Les propositions restent soumises à ta validation.
-  Tu peux défaire les 100 derniers rattachements de récurrences aux opérations
-  existantes si les écritures n’ont pas changé. L’échéance reste traitée pour
-  éviter un nouveau rattachement. Cet historique reste sur l’appareil ou le
-  serveur qui a effectué le rapprochement.
-- Dans [Règles](/rules), limite une exception à un compte, un sens, une
-  fourchette de montants et ajoute un tag. La priorité la plus élevée gagne.
-- Dans [Prévisionnel](/forecast), sélectionne ton compte courant, le salaire
-  qui termine la période et ta marge de sécurité. Enregistre pour les retrouver
-  à l’accueil. Les montants estimés restent indicatifs, surtout avec peu
-  d’historique. Chaque compte est affiché dans sa devise. Le scénario habituel
-  utilise la médiane des dépenses courantes par jour parmi les trois derniers
-  mois complets, en excluant ceux sans dépenses. Le scénario prudent retient la moyenne
-  journalière la plus élevée de ces mois. Le scénario fixe exclut cette
-  estimation et les factures à montant variable.
-- Si ta carte est à débit différé, indique son compte de règlement, le jour
-  d’arrêté et le jour du prélèvement. Le règlement est un virement interne.
-  Vérifie les deux encours après une modification de date par la banque.
-- Dans [Journal](/transactions), ouvre **Dépenses partagées du foyer** et
-  indique deux participants. Les revenus saisis pour calculer le prorata ne
-  sont pas conservés. Seules les dépenses choisies entrent dans la répartition.
-  La régularisation proposée ne déclenche aucun virement.
-- Sur [l’accueil](/dashboard), consulte le bilan du mois précédent. Compare les
-  écarts, vérifie les soldes et marque le mois comme vérifié. Ce repère ne
-  bloque pas les corrections. Personnalise l’ordre et la visibilité des synthèses.
+- [À vérifier](/anomalies) regroupe les **suggestions** : opérations à rattacher
+  à un récurrent, hausses de tarif, règles, paiements réguliers, factures,
+  dépenses annuelles. Rien n'est créé sans ton accord. Tu peux défaire les
+  derniers rattachements automatiques tant que les opérations n'ont pas changé.
+- [Prévisions](/forecast) montre d'abord la trajectoire de tous tes comptes
+  disponibles, avec les récurrents. En dessous, **Disponible d'ici le…** répond
+  pour un seul compte : ce qui restera après tes charges et tes dépenses
+  courantes. Trois façons d'estimer :
+  - **Habituel** : la dépense courante d'un jour ordinaire, sur tes trois
+    derniers mois complets ;
+  - **Prudent** : celle de ton mois le plus cher, sans compter les rentrées ;
+  - **Charges fixes seulement** : sans les factures variables ni les dépenses courantes.
+- Carte à débit différé : indique le compte prélevé, le dernier jour des achats
+  pris en compte et le jour du prélèvement.
+- Sur [l’accueil](/dashboard), consulte le bilan du mois passé et marque-le comme
+  vérifié. C'est un simple repère : tu peux toujours corriger ce mois.
+
+## Classer automatiquement avec les règles
+
+[Règles](/rules) › Nouvelle règle : un mot du libellé (« CARREFOUR ») suffit à
+classer l'opération, à lui ajouter un tag, ou les deux.
+
+- Pour une exception, coche **Seulement pour un compte ou un montant**. Ces
+  règles passent avant les autres ; si deux conviennent, la priorité la plus
+  élevée gagne.
+- Les règles agissent sur les prochains imports et sur la synchronisation.
+  **Appliquer à l'existant** classe aussi les opérations sans catégorie, avec
+  les règles simples seulement. Ce que tu as déjà classé ne change pas.
+
+## Partager les dépenses du foyer
+
+Dans [Partage](/sharing), indique les deux personnes et la part de chacune (tu
+peux la calculer selon vos revenus, qui ne sont pas conservés). Choisis ensuite
+les dépenses communes et qui les a payées. Suzanne calcule qui doit quoi pour le
+mois affiché. Aucun virement n'est déclenché.
+
+## Importer, sauvegarder, restaurer
+
+Tout est dans [Données](/tools).
+
+- **Importer** : choisis le compte, puis le fichier de ta banque (CSV, OFX ou
+  QIF). Les opérations déjà présentes sont ignorées.
+- **Sauvegarde** : une par jour automatiquement, ou à la demande.
+- **Restaurer** recrée ce qui a disparu. Ce que tu as modifié depuis n'est pas
+  remis comme avant : rien n'est écrasé.
+- **Restaurer dans un nouveau profil** : pour retrouver tes données telles
+  qu'elles étaient, sans toucher au profil actuel.
+
+## L’assistant et tes données
+
+L'[assistant](/assistant) est facultatif : il ne marche qu'avec une clé, ajoutée
+dans [Préférences](/settings). Ta question et les données utiles pour y répondre
+(comptes, montants, libellés) sont alors envoyées au fournisseur d'IA choisi.
+Sans clé, rien n'est envoyé. Il ne modifie rien sans ta confirmation.
 
 ## Alertes : lesquelles poser
 
 - **Solde de compte** sous un seuil → éviter le découvert (compte courant).
-- **Montant de transaction** au-dessus d'un seuil → repérer une grosse dépense
+- **Montant d'opération** au-dessus d'un seuil → repérer une grosse dépense
   inattendue.
 - **Relevé manquant** → penser à saisir un relevé (comptes non synchronisés).
 - **Objectif en retard** → l'épargne d'un projet prend du retard.
 
-Les alertes ne créent rien et ne bloquent rien : elles s'affichent dans
-l'[aperçu](/dashboard) et la page [Alertes](/alerts).
+Suzanne surveille seule tes budgets et tes accès bancaires : ce sont les alertes
+automatiques. Aucune alerte ne crée ni ne bloque quoi que ce soit : elles
+s'affichent sur la page [Alertes](/alerts).
 
 ## Quand quelque chose ne colle pas
 
