@@ -123,7 +123,7 @@ snapshotsRouter.delete('/users/:user_id/account-snapshots/:id', asyncHandler(asy
   const id = idParam.parse(req.params.id);
   const result = await prisma.accountSnapshot.deleteMany({ where: { id, user_id } });
   if (result.count === 0) {
-    res.status(404).json({ error: 'Not found' });
+    res.status(404).json({ error: 'Élément introuvable. Il a peut-être été supprimé : actualise la page.' });
     return;
   }
   res.json({ deleted: true });

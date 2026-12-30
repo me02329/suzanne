@@ -23,13 +23,14 @@ const transactionsAcc2 = [
 ];
 // Comportement de la banque simulée pour la synchro automatique : normal,
 // quota dépassé (429) ou accès révoqué (401). Appels enregistrés.
-let bankMode: 'ok' | 'rate_limited' | 'revoked' = 'ok';
+let bankMode: 'ok' | 'rate_limited' | 'revoked' | 'no_balance' = 'ok';
 const calls: string[] = [];
 const fakeFetch = async (url: string) => {
   const { pathname: path, searchParams } = new URL(url);
   calls.push(path);
   if (path.startsWith('/accounts/') && bankMode === 'rate_limited') return { ok: false, status: 429, text: async () => '{"code":429,"error":"ASPSP_RATE_LIMIT_EXCEEDED"}' };
   if (path.startsWith('/accounts/') && bankMode === 'revoked') return { ok: false, status: 401, text: async () => '{"code":401,"error":"EXPIRED_SESSION"}' };
+  if (path.endsWith('/balances') && bankMode === 'no_balance') return { ok: false, status: 500, text: async () => '{"code":500,"error":"ASPSP_ERROR"}' };
   // Comme Boursorama : pas plus de 90 jours d'historique.
   if (path.endsWith('/transactions') && (searchParams.get('date_from') ?? '') < '2026-08-17') {
     return { ok: false, status: 422, text: async () => JSON.stringify({ code: 422, error: 'WRONG_TRANSACTIONS_PERIOD', detail: { date_from: '2026-08-17' } }) };
@@ -101,6 +102,14 @@ describe('synchronisation bancaire', () => {
     expect(await bankAlertsOf()).toEqual([]);
     await prisma.bankConnection.update({ where: { id: connection.id }, data: { valid_until: new Date(Date.now() + 3 * 86400_000) } });
     expect((await bankAlertsOf())[0]!.message).toMatch(/expire dans 3 jours/);
+
+    // Solde illisible : les opérations passent, et l'échec est signalé.
+    bankMode = 'no_balance';
+    try {
+      const [partial] = (await api.post(`/api/users/${u}/bank/links/${connection.links[0].id}/sync`).expect(200)).body.results;
+      expect(partial).toMatchObject({ fetched: 5, balance: null });
+      expect(partial.balance_error).toBeTruthy();
+    } finally { bankMode = 'ok'; }
 
     await api.delete(`/api/users/${u}/bank/connections/${connection.id}`).expect(200);
     expect((await api.get(`/api/users/${u}/bank`).expect(200)).body.connections).toEqual([]);

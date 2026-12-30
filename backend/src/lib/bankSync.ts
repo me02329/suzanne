@@ -207,6 +207,8 @@ interface SyncResult {
   duplicates: number;
   linked_transfers: number;
   balance: { amount: number; date: string; type: string } | null;
+  /** Le solde n'a pas pu être lu (les opérations, si). */
+  balance_error?: string | null;
   from: string;
 }
 
@@ -408,9 +410,15 @@ async function syncLinkUnlocked(user_id: number, linkId: number): Promise<SyncRe
   const from = link.last_sync_at
     ? new Date(Math.max(link.last_sync_at.getTime() - OVERLAP_DAYS * DAY, link.sync_from?.getTime() ?? 0))
     : link.sync_from ?? new Date(today.getTime() - DEFAULT_HISTORY_DAYS * DAY);
+  // Le solde peut manquer sans bloquer les opérations, mais on le dit.
+  let balanceError: string | null = null;
   const [txs, balances] = await Promise.all([
     fetchWithinBankLimit(client, link.remote_uid, isoDay(from)),
-    client.balances(link.remote_uid).catch(() => [] as BankBalance[]),
+    client.balances(link.remote_uid).catch((error: unknown) => {
+      console.warn('[bank] solde indisponible', link.id, error instanceof Error ? error.message : error);
+      balanceError = 'Solde non communiqué par la banque : les opérations sont à jour, le dernier relevé de solde reste inchangé.';
+      return [] as BankBalance[];
+    }),
   ]);
   const rules = await loadRules(user_id);
   const booked = txs.filter((t) => (t.status ?? 'BOOK') === 'BOOK');
@@ -465,6 +473,7 @@ async function syncLinkUnlocked(user_id: number, linkId: number): Promise<SyncRe
     duplicates: inserted.duplicates_count,
     linked_transfers: inserted.linked_transfers.length,
     balance,
+    balance_error: balanceError,
     from: isoDay(from),
   };
   await prisma.bankLink.update({ where: { id: link.id }, data: { last_sync_at: today, last_result: result as object } });

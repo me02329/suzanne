@@ -23,7 +23,7 @@ institutionsRouter.patch('/users/:user_id/institutions/:id', asyncHandler(async 
   const body = createInstitutionSchema.parse(req.body);
   const result = await prisma.institution.updateMany({ where: { id, user_id }, data: { name: body.name } });
   if (result.count === 0) {
-    res.status(404).json({ error: 'Institution not found' });
+    res.status(404).json({ error: 'Établissement introuvable.' });
     return;
   }
   res.json(await prisma.institution.findFirst({ where: { id, user_id } }));
@@ -34,7 +34,7 @@ institutionsRouter.delete('/users/:user_id/institutions/:id', asyncHandler(async
   const id = idParam.parse(req.params.id);
   const result = await prisma.institution.deleteMany({ where: { id, user_id } });
   if (result.count === 0) {
-    res.status(404).json({ error: 'Institution not found' });
+    res.status(404).json({ error: 'Établissement introuvable.' });
     return;
   }
   res.json({ deleted: true });

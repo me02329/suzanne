@@ -10,6 +10,11 @@ export async function assertAccountOwned(userId: number, accountId: number, labe
   if (!account) throw new HttpError(400, `${label} introuvable pour cet utilisateur`);
 }
 
+export async function assertInstitutionOwned(userId: number, institutionId: number): Promise<void> {
+  const row = await prisma.institution.findFirst({ where: { id: institutionId, user_id: userId }, select: { id: true } });
+  if (!row) throw new HttpError(400, 'Établissement introuvable pour cet utilisateur');
+}
+
 export async function assertCategoryOwned(userId: number, categoryId: number): Promise<void> {
   const category = await prisma.category.findFirst({ where: { id: categoryId, user_id: userId }, select: { id: true } });
   if (!category) throw new HttpError(400, 'Catégorie introuvable pour cet utilisateur');

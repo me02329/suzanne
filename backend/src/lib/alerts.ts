@@ -42,7 +42,7 @@ export interface TriggeredAlert {
 }
 
 function fmt(amount: number, currency: string): string {
-  return `${Math.round(amount).toLocaleString('fr-FR')} ${currency}`;
+  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency, maximumFractionDigits: Number.isInteger(amount) ? 0 : 2 }).format(amount);
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -91,7 +91,7 @@ export function evaluateAlerts(alerts: AlertConfig[], ctx: AlertContext): Trigge
           id: alert.id,
           type: alert.type,
           severity: 'info',
-          message: `${matches.length} transaction${matches.length > 1 ? 's' : ''}${scope} ${word} ${fmt(alert.threshold, ctx.currency)} ce mois-ci.`,
+          message: `${matches.length} opération${matches.length > 1 ? 's' : ''}${scope} ${word} ${fmt(alert.threshold, ctx.currency)} ce mois-ci.`,
         });
       }
       continue;

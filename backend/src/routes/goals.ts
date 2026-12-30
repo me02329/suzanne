@@ -3,6 +3,7 @@ import { prisma } from '../prisma.js';
 import { asyncHandler, HttpError } from '../middleware/errors.js';
 import { contributeSavingsGoalSchema, createSavingsGoalSchema, idParam, updateSavingsGoalSchema, withdrawSavingsGoalSchema } from '../lib/validation.js';
 import { round2 } from '../lib/money.js';
+import { assertAccountOwned } from '../lib/transactionHelpers.js';
 import { buildLines, linesCreateData, type BuiltLines } from '../lib/ledger.js';
 
 export const goalsRouter = Router();
@@ -42,9 +43,10 @@ goalsRouter.patch('/users/:user_id/savings-goals/:id', asyncHandler(async (req, 
   const body = updateSavingsGoalSchema.parse(req.body);
   const existing = await prisma.savingsGoal.findFirst({ where: { id, user_id } });
   if (!existing) {
-    res.status(404).json({ error: 'Not found' });
+    res.status(404).json({ error: 'Élément introuvable. Il a peut-être été supprimé : actualise la page.' });
     return;
   }
+  if (body.account_id) await assertAccountOwned(user_id, body.account_id);
   const row = await prisma.savingsGoal.update({
     where: { id },
     data: {
@@ -240,7 +242,7 @@ goalsRouter.delete('/users/:user_id/savings-goals/:id', asyncHandler(async (req,
   const id = idParam.parse(req.params.id);
   const result = await prisma.savingsGoal.deleteMany({ where: { id, user_id } });
   if (result.count === 0) {
-    res.status(404).json({ error: 'Not found' });
+    res.status(404).json({ error: 'Élément introuvable. Il a peut-être été supprimé : actualise la page.' });
     return;
   }
   res.json({ deleted: true });

@@ -101,7 +101,7 @@ billsRouter.patch('/users/:user_id/bills/:id', asyncHandler(async (req, res) => 
   const body = updateBillSchema.parse(req.body);
   const existing = await prisma.bill.findFirst({ where: { id, user_id } });
   if (!existing) {
-    res.status(404).json({ error: 'Not found' });
+    res.status(404).json({ error: 'Élément introuvable. Il a peut-être été supprimé : actualise la page.' });
     return;
   }
   await assertBillReferences(user_id, body);
@@ -141,7 +141,7 @@ billsRouter.post('/users/:user_id/bills/:id/matches', asyncHandler(async (req, r
     prisma.transaction.findFirst({ where: { id: transaction_id, user_id }, select: LEDGER_TX_SELECT }),
   ]);
   if (!bill) throw new HttpError(404, 'Facture introuvable');
-  if (!tx) throw new HttpError(400, 'Transaction introuvable');
+  if (!tx) throw new HttpError(400, 'Opération introuvable');
   if (tx.kind !== 'standard' || legacyView(tx).type !== 'expense') throw new HttpError(400, 'Seule une dépense peut être liée à une facture');
   const row = await prisma.billMatch.upsert({
     where: { bill_id_transaction_id: { bill_id, transaction_id } },
@@ -168,7 +168,7 @@ billsRouter.delete('/users/:user_id/bills/:id', asyncHandler(async (req, res) =>
   const id = idParam.parse(req.params.id);
   const result = await prisma.bill.deleteMany({ where: { id, user_id } });
   if (result.count === 0) {
-    res.status(404).json({ error: 'Not found' });
+    res.status(404).json({ error: 'Élément introuvable. Il a peut-être été supprimé : actualise la page.' });
     return;
   }
   res.json({ deleted: true });

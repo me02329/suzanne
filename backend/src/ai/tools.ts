@@ -341,7 +341,7 @@ export async function confirmAiAction(userId: number, action: PendingAiAction) {
         where: { id, user_id: userId, deleted_at: null, kind: { not: 'trade' } },
         data: { deleted_at: new Date() },
       });
-      if (result.count === 0) throw new HttpError(404, 'Transaction introuvable');
+      if (result.count === 0) throw new HttpError(404, 'Opération introuvable');
       return { deleted: true, count: result.count };
     }
 
@@ -639,7 +639,7 @@ async function createTransactionFromLegacy(userId: number, body: CreateTransacti
 
 async function findEditableTransaction(userId: number, id: number) {
   const existing = await prisma.transaction.findFirst({ where: { id, user_id: userId }, include: { lines: LINES_ORDERED } });
-  if (!existing) throw new HttpError(404, 'Transaction introuvable');
+  if (!existing) throw new HttpError(404, 'Opération introuvable');
   if (existing.kind === 'trade') throw new HttpError(400, 'Ce mouvement provient d\'un ordre de bourse : modifie l\'ordre');
   return existing;
 }
@@ -940,7 +940,7 @@ async function proposeCreateTransaction(userId: number, rawArgs: unknown): Promi
   // Validation à blanc (références possédées, virement, ventilation,
   // remboursement) : l'erreur remonte au modèle dès la proposition.
   await buildLines(prisma, userId, body as LegacyInput);
-  const label = `${body.type === 'expense' ? 'Créer une dépense' : body.type === 'income' ? 'Créer un revenu' : 'Créer un transfert'} de ${body.amount} le ${body.date}`;
+  const label = `${body.type === 'expense' ? 'Créer une dépense' : body.type === 'income' ? 'Créer un revenu' : 'Créer un virement'} de ${body.amount} le ${body.date}`;
   return propose('create_transaction', label, body);
 }
 
@@ -952,7 +952,7 @@ async function proposeUpdateTransaction(userId: number, rawArgs: unknown): Promi
   if (patchTouchesLines(patch as Partial<LegacyInput>)) {
     await buildLines(prisma, userId, mergeLegacy(existing, patch as Partial<LegacyInput>), transaction_id);
   }
-  const label = `Modifier la transaction "${existing.description ?? `#${existing.id}`}" du ${existing.date.toISOString().slice(0, 10)}`;
+  const label = `Modifier l’opération "${existing.description ?? `#${existing.id}`}" du ${existing.date.toISOString().slice(0, 10)}`;
   return propose('update_transaction', label, body);
 }
 
@@ -960,7 +960,7 @@ async function proposeDeleteTransaction(userId: number, rawArgs: unknown): Promi
   const body = z.object({ transaction_id: z.coerce.number().int().positive() }).parse(rawArgs);
   const existing = await findEditableTransaction(userId, body.transaction_id);
   const view = legacyView(existing);
-  return propose('delete_transaction', `Supprimer la transaction "${existing.description ?? `#${existing.id}`}" (${view.amount}) du ${existing.date.toISOString().slice(0, 10)}`, body);
+  return propose('delete_transaction', `Supprimer l’opération "${existing.description ?? `#${existing.id}`}" (${view.amount}) du ${existing.date.toISOString().slice(0, 10)}`, body);
 }
 
 async function proposeCreateCategory(rawArgs: unknown): Promise<ToolExecution> {

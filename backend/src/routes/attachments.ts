@@ -12,7 +12,7 @@ attachmentsRouter.get('/users/:user_id/transactions/:tx_id/attachments', asyncHa
   const user_id = idParam.parse(req.params.user_id);
   const tx_id = idParam.parse(req.params.tx_id);
   const transaction = await prisma.transaction.findFirst({ where: { id: tx_id, user_id }, select: { id: true } });
-  if (!transaction) { res.status(404).json({ error: 'Transaction introuvable' }); return; }
+  if (!transaction) { res.status(404).json({ error: 'Opération introuvable' }); return; }
   res.json(await prisma.attachment.findMany({ where: { user_id, transaction_id: tx_id }, select: META_SELECT, orderBy: { id: 'desc' } }));
 }));
 
@@ -21,7 +21,7 @@ attachmentsRouter.post('/users/:user_id/transactions/:tx_id/attachments', asyncH
   const tx_id = idParam.parse(req.params.tx_id);
   const body = createAttachmentSchema.parse(req.body);
   const transaction = await prisma.transaction.findFirst({ where: { id: tx_id, user_id }, select: { id: true } });
-  if (!transaction) { res.status(404).json({ error: 'Transaction introuvable' }); return; }
+  if (!transaction) { res.status(404).json({ error: 'Opération introuvable' }); return; }
 
   const data = Buffer.from(body.data_base64, 'base64');
   const row = await prisma.attachment.create({

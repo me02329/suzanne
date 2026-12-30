@@ -91,7 +91,7 @@ recurringRouter.patch(
     const body = updateRecurringSchema.parse(req.body);
     const existing = await prisma.recurringTransaction.findFirst({ where: { id, user_id } });
     if (!existing) {
-      res.status(404).json({ error: 'Not found' });
+      res.status(404).json({ error: 'Élément introuvable. Il a peut-être été supprimé : actualise la page.' });
       return;
     }
     const row = await prisma.recurringTransaction.update({
@@ -123,7 +123,7 @@ recurringRouter.post(
     const id = idParam.parse(req.params.id);
     const existing = await prisma.recurringTransaction.findFirst({ where: { id, user_id } });
     if (!existing) {
-      res.status(404).json({ error: 'Not found' });
+      res.status(404).json({ error: 'Élément introuvable. Il a peut-être été supprimé : actualise la page.' });
       return;
     }
     const today = new Date();
@@ -162,7 +162,7 @@ recurringRouter.delete(
     const id = idParam.parse(req.params.id);
     const result = await prisma.recurringTransaction.deleteMany({ where: { id, user_id } });
     if (result.count === 0) {
-      res.status(404).json({ error: 'Not found' });
+      res.status(404).json({ error: 'Élément introuvable. Il a peut-être été supprimé : actualise la page.' });
       return;
     }
     res.json({ deleted: true });

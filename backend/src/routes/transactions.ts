@@ -162,7 +162,7 @@ transactionsRouter.patch('/users/:user_id/transactions/:id', asyncHandler(async 
   const body = updateTransactionSchema.parse(req.body);
   const existing = await prisma.transaction.findFirst({ where: { id, user_id }, include: { lines: LINES_ORDERED } });
   if (!existing) {
-    res.status(404).json({ error: 'Not found' });
+    res.status(404).json({ error: 'Élément introuvable. Il a peut-être été supprimé : actualise la page.' });
     return;
   }
   if (existing.kind === 'trade') throw new HttpError(400, 'Ce mouvement provient d\'un ordre de bourse : modifie l\'ordre');
@@ -200,7 +200,7 @@ transactionsRouter.post('/users/:user_id/transactions/:id/link-recurring', async
   const body = linkRecurringSchema.parse(req.body);
   const existing = await prisma.transaction.findFirst({ where: { id, user_id }, include: { lines: LINES_ORDERED } });
   if (!existing) {
-    res.status(404).json({ error: 'Not found' });
+    res.status(404).json({ error: 'Élément introuvable. Il a peut-être été supprimé : actualise la page.' });
     return;
   }
   if (existing.kind === 'trade' || existing.kind === 'adjustment') {
@@ -213,7 +213,7 @@ transactionsRouter.post('/users/:user_id/transactions/:id/link-recurring', async
   }
   const recurring = await prisma.recurringTransaction.findFirst({ where: { id: body.recurring_transaction_id, user_id } });
   if (!recurring) {
-    res.status(404).json({ error: 'Recurring transaction not found' });
+    res.status(404).json({ error: 'Récurrent introuvable.' });
     return;
   }
   const view = legacyView(existing);
@@ -255,7 +255,7 @@ transactionsRouter.delete('/users/:user_id/transactions/:id', asyncHandler(async
   const id = idParam.parse(req.params.id);
   const result = await prismaBase.transaction.updateMany({ where: { id, user_id, deleted_at: null, kind: { not: 'trade' } }, data: { deleted_at: new Date() } });
   if (result.count === 0) {
-    res.status(404).json({ error: 'Not found' });
+    res.status(404).json({ error: 'Élément introuvable. Il a peut-être été supprimé : actualise la page.' });
     return;
   }
   res.json({ deleted: true });

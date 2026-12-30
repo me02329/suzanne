@@ -11,7 +11,7 @@ import { errorHandler } from '../middleware/errors.js';
 const app = Router();
 app.use('/api', auditLog());
 app.use('/api', apiRouter);
-app.use('/api', (_req: unknown, res: LocalResponse) => res.status(404).json({ error: 'Not found' }));
+app.use('/api', (_req: unknown, res: LocalResponse) => res.status(404).json({ error: 'Adresse inconnue.' }));
 
 export type { LocalResult };
 
@@ -26,7 +26,7 @@ export function handleLocal(method: string, url: string, body?: unknown, headers
   app(req, res, (err?: unknown) => {
     if (res.writableEnded) return;
     if (err !== undefined) errorHandler(err as Error, req as never, res as never, () => {});
-    else res.status(404).json({ error: 'Not found' });
+    else res.status(404).json({ error: 'Adresse inconnue.' });
   });
   return res.result;
 }

@@ -45,7 +45,7 @@ describe('evaluateAlerts', () => {
     const a = alert({ type: 'transaction_amount', operator: 'gt', threshold: 500 });
     const res = evaluateAlerts([a], ctx);
     expect(res).toHaveLength(1);
-    expect(res[0]!.message).toContain('2 transactions');
+    expect(res[0]!.message).toContain('2 opérations');
   });
 
   it('triggers stale_snapshot when a snapshot is older than the threshold', () => {

@@ -7,7 +7,7 @@ import { legacyView, LINES_ORDERED } from '../lib/ledger.js';
 
 export const searchRouter = Router();
 
-const typeLabels: Record<string, string> = { expense: 'Dépense', income: 'Revenu', transfer: 'Transfert', trade: 'Bourse', adjustment: 'Ajustement' };
+const typeLabels: Record<string, string> = { expense: 'Dépense', income: 'Revenu', transfer: 'Virement', trade: 'Bourse', adjustment: 'Ajustement' };
 const categoryTypeLabels: Record<string, string> = { expense: 'Dépense', income: 'Revenu' };
 
 function formatMoney(amount: number, currency: string): string {
@@ -57,7 +57,7 @@ searchRouter.get('/users/:user_id/search', asyncHandler(async (req, res) => {
       return {
         type: 'transaction',
         id: t.id,
-        title: t.description ?? 'Transaction',
+        title: t.description ?? 'Opération',
         subtitle: `${typeLabels[label] ?? label} · ${new Date(t.date).toLocaleDateString('fr-FR')} · ${formatMoney(signedAmount, currency)}`,
       };
     }),

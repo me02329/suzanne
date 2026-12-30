@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { prisma } from '../prisma.js';
 import { asyncHandler } from '../middleware/errors.js';
 import { createUserSchema, idParam } from '../lib/validation.js';
+import { defaultCategories } from '../lib/defaultProfile.js';
 
 export const usersRouter = Router();
 
@@ -38,16 +39,4 @@ async function createDefaultsForUser(user_id: number) {
   });
 
   await prisma.category.createMany({ data: defaultCategories(user_id), skipDuplicates: true });
-}
-
-export function defaultCategories(user_id: number) {
-  return [
-    { user_id, name: 'Courses', type: 'expense' as const, color: '#22c55e', icon: 'shopping-cart' },
-    { user_id, name: 'Logement', type: 'expense' as const, color: '#f97316', icon: 'home' },
-    { user_id, name: 'Transport', type: 'expense' as const, color: '#06b6d4', icon: 'car' },
-    { user_id, name: 'Loisirs', type: 'expense' as const, color: '#a855f7', icon: 'gamepad-2' },
-    { user_id, name: 'Santé', type: 'expense' as const, color: '#ef4444', icon: 'heart-pulse' },
-    { user_id, name: 'Salaire', type: 'income' as const, color: '#16a34a', icon: 'wallet' },
-    { user_id, name: 'Remboursement', type: 'income' as const, color: '#0ea5e9', icon: 'refresh-cw' },
-  ];
 }

@@ -5,7 +5,7 @@ import { cents, itemKey, shiftMonth, type PlanData, type Operation } from '@suza
 import { prisma, prismaBase } from '../prisma.js';
 import { asyncHandler, HttpError } from '../middleware/errors.js';
 import { dateString, idParam } from '../lib/validation.js';
-import { checkItem, planItem, planKey, planSchema, readPlan } from '../lib/planning.js';
+import { checkItem, planItem, readPlan, writePlan } from '../lib/planning.js';
 import { categoryTypeLookup, legacyView, LINES_ORDERED, txFlows } from '../lib/ledger.js';
 import { dateKey } from '../lib/dates.js';
 import { merchantKey } from '../lib/anomalies.js';
@@ -32,10 +32,9 @@ planningRouter.post(
           await checkItem(db, user_id, item);
           items.push(item);
         }
-        const key = planKey(user_id);
-        const value = JSON.stringify(planSchema.parse(items));
-        await db.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
-        return readPlan(db, user_id);
+        await writePlan(db, user_id, items, current.unreadable);
+        const { items: saved, version: next } = await readPlan(db, user_id);
+        return { items: saved, version: next };
       },
       { isolationLevel: 'Serializable' },
     );
@@ -50,7 +49,7 @@ planningRouter.get(
     const today = new Date(dateString.parse(req.query.today));
     const month = dateKey(today).slice(0, 7);
     const since = shiftMonth(month, -14) + '-01';
-    const plan = await readPlan(prismaBase, user_id);
+    const { unreadable, ...plan } = await readPlan(prismaBase, user_id);
     const [accounts, categories, recurring, rules, synced, snapshots, transactions, bills] = await Promise.all([
       prisma.account.findMany({ where: { user_id, professional: false } }),
       prisma.category.findMany({ where: { user_id }, select: { id: true, uid: true, name: true, type: true } }),
@@ -171,6 +170,7 @@ planningRouter.get(
     }));
     res.json({
       ...plan,
+      unreadable: unreadable.length,
       actions,
       tags,
       funds: funds.map((f) => f.name),

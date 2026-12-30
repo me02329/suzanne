@@ -4,7 +4,7 @@ import { prisma, prismaBase } from '../prisma.js';
 import { asyncHandler, HttpError } from '../middleware/errors.js';
 import { idParam } from '../lib/validation.js';
 import type { Prisma } from '@prisma/client';
-import { defaultCategories } from './users.js';
+import { isEmptyProfile } from '../lib/defaultProfile.js';
 import { containsManifest, transferManifest } from '../lib/transferManifest.js';
 import { backupPayloadSchema, buildExportPayload, EXPORT_ENTITIES, importInTransaction, importOptions } from '../lib/backup.js';
 
@@ -19,21 +19,6 @@ export const profileTransferRouter = Router();
 
 const importBody = z.object({ payload: backupPayloadSchema, verify: z.boolean().optional() });
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Profil vide : rien d'autre que ce qu'un profil reçoit à sa création. */
-async function isEmptyProfile(db: Prisma.TransactionClient, user_id: number): Promise<boolean> {
-  const profile = await db.user.findUniqueOrThrow({
-    where: { id: user_id }, include: { _count: true, accounts: true, categories: true },
-  });
-  if (Object.entries(profile._count).some(([key, count]) => !['accounts', 'categories'].includes(key) && count > 0)) return false;
-  const [account] = profile.accounts;
-  if (profile.accounts.length > 1 || (account && (account.name !== 'Compte courant' || account.type !== 'checking'
-    || account.currency !== 'EUR' || account.initial_balance !== 0 || account.archived || account.professional
-    || account.orders_affect_cash || account.fiscal_start_date || account.annual_fee_rate != null))) return false;
-  const defaults = defaultCategories(user_id);
-  return profile.categories.every(c => !c.description && defaults.some(d =>
-    d.name === c.name && d.type === c.type && d.color === c.color && d.icon === c.icon));
-}
 
 /** Nom libre : « Moi », sinon « Moi (2) », « Moi (3) »… */
 async function freeName(db: Prisma.TransactionClient, base: string): Promise<string> {

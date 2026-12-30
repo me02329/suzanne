@@ -366,6 +366,7 @@ function systemPrompt(context: { month: string; currency: string }) {
   return [
     'Tu es l\'assistant financier intégré à Suzanne.',
     'Réponds en français, de façon concise et concrète.',
+    'Dans tes réponses, emploie les mots de l\'application : « opération » (pas transaction), « virement » (pas transfert), « relevé de solde » (pas snapshot), « établissement » (pas institution).',
     'Utilise systématiquement les tools pour consulter les données ou préparer des actions, ne devine jamais des chiffres ou des identifiants.',
     '',
     'LECTURE : list_accounts, list_account_snapshots, list_categories, list_tags, list_recurring, list_goals, get_goal_progress, list_budgets, list_rules, get_dashboard_summary, search_transactions.',

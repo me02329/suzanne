@@ -5,7 +5,7 @@ import { cents, itemKey, type PlanItem } from '@suzanne/shared';
 import { dateString, monthString } from './validation.js';
 import { HttpError } from '../middleware/errors.js';
 
-const uid = z.string().uuid();
+const uid = z.guid();
 const amount = z
   .number()
   .min(0)
@@ -55,9 +55,41 @@ export const planItem = z.discriminatedUnion('kind', [
 ]);
 export const planSchema = z.array(planItem).max(5000);
 export const planKey = (id: number) => 'planning.' + id;
+
+/** Sépare les éléments lisibles des autres : un seul réglage abîmé ne doit pas
+ *  bloquer le pilotage, les récurrents, les imports et la synchro. */
+function splitItems(raw: unknown): { items: PlanItem[]; unreadable: unknown[] } {
+  const items: PlanItem[] = [];
+  const unreadable: unknown[] = [];
+  for (const entry of Array.isArray(raw) ? raw : []) {
+    const parsed = planItem.safeParse(entry);
+    if (parsed.success) items.push(parsed.data);
+    else unreadable.push(entry);
+  }
+  return { items, unreadable };
+}
+
+function parseStored(user_id: number, value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch {
+    console.error(`[pilotage] réglages illisibles pour le profil ${user_id}`);
+    return [];
+  }
+}
+
 export async function readPlan(db: Prisma.TransactionClient, user_id: number) {
   const value = (await db.setting.findUnique({ where: { key: planKey(user_id) } }))?.value ?? '[]';
-  return { items: planSchema.parse(JSON.parse(value)), version: createHash('sha256').update(value).digest('hex') };
+  const { items, unreadable } = splitItems(parseStored(user_id, value));
+  if (unreadable.length) console.error(`[pilotage] ${unreadable.length} réglage(s) illisible(s) ignoré(s) pour le profil ${user_id}`);
+  return { items, unreadable, version: createHash('sha256').update(value).digest('hex') };
+}
+
+/** Enregistre les réglages en conservant tels quels ceux qui n'ont pas pu être lus. */
+export async function writePlan(db: Prisma.TransactionClient, user_id: number, items: PlanItem[], unreadable: unknown[]) {
+  const key = planKey(user_id);
+  const value = JSON.stringify([...planSchema.parse(items), ...unreadable]);
+  await db.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
 }
 
 export async function checkItem(db: Prisma.TransactionClient, user_id: number, item: PlanItem) {
@@ -129,9 +161,9 @@ export async function checkItem(db: Prisma.TransactionClient, user_id: number, i
 }
 
 export async function restorePlan(db: Prisma.TransactionClient, user_id: number, incoming: unknown) {
-  const { items } = await readPlan(db, user_id);
+  const { items, unreadable } = await readPlan(db, user_id);
   const known = new Set(items.map(itemKey));
-  for (const item of planSchema.parse(incoming)) {
+  for (const item of splitItems(incoming).items) {
     if (known.has(itemKey(item))) continue;
     try {
       await checkItem(db, user_id, item);
@@ -142,10 +174,5 @@ export async function restorePlan(db: Prisma.TransactionClient, user_id: number,
     items.push(item);
     known.add(itemKey(item));
   }
-  const value = JSON.stringify(planSchema.parse(items));
-  await db.setting.upsert({
-    where: { key: planKey(user_id) },
-    create: { key: planKey(user_id), value },
-    update: { value },
-  });
+  await writePlan(db, user_id, items, unreadable);
 }

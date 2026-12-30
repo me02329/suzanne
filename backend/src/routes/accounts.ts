@@ -5,6 +5,7 @@ import { resyncAccountOrders } from '../lib/holdingCash.js';
 import { asyncHandler, HttpError } from '../middleware/errors.js';
 import { createAccountSchema, idParam, updateAccountSchema, investmentAccountFields } from '../lib/validation.js';
 import { round2 } from '../lib/money.js';
+import { assertInstitutionOwned } from '../lib/transactionHelpers.js';
 import { serializeTransaction, transactionInclude } from './transactions.js';
 
 export const accountsRouter = Router();
@@ -25,7 +26,7 @@ accountsRouter.get('/users/:user_id/accounts/:id/activity', asyncHandler(async (
 
   const account = await prisma.account.findFirst({ where: { id, user_id }, select: { id: true, initial_balance: true, initial_balance_date: true } });
   if (!account) {
-    res.status(404).json({ error: 'Not found' });
+    res.status(404).json({ error: 'Élément introuvable. Il a peut-être été supprimé : actualise la page.' });
     return;
   }
 
@@ -93,6 +94,8 @@ accountsRouter.post('/users/:user_id/accounts', asyncHandler(async (req, res) =>
   const user_id = idParam.parse(req.params.user_id);
   const body = createAccountSchema.parse(req.body);
   const extra = investmentAccountFields.parse(req.body);
+  if (!(await prisma.user.findUnique({ where: { id: user_id }, select: { id: true } }))) throw new HttpError(404, 'Profil introuvable.');
+  if (body.institution_id) await assertInstitutionOwned(user_id, body.institution_id);
   // Nouveau compte d'investissement : les ordres de bourse débitent/créditent
   // ses espèces par défaut (évite le double comptage espèces + titres).
   const investment = ['pea', 'securities', 'crypto', 'retirement'].includes(body.type);
@@ -118,9 +121,10 @@ accountsRouter.patch('/users/:user_id/accounts/:id', asyncHandler(async (req, re
   const extra = investmentAccountFields.parse(req.body);
   const existing = await prisma.account.findFirst({ where: { id, user_id } });
   if (!existing) {
-    res.status(404).json({ error: 'Not found' });
+    res.status(404).json({ error: 'Élément introuvable. Il a peut-être été supprimé : actualise la page.' });
     return;
   }
+  if (body.institution_id) await assertInstitutionOwned(user_id, body.institution_id);
   const toggled = extra.orders_affect_cash !== undefined && extra.orders_affect_cash !== existing.orders_affect_cash;
   const row = await prismaBase.$transaction(async (tx) => {
     const updated = await tx.account.update({
@@ -152,7 +156,7 @@ accountsRouter.delete('/users/:user_id/accounts/:id', asyncHandler(async (req, r
   const id = idParam.parse(req.params.id);
   const existing = await prisma.account.findFirst({ where: { id, user_id }, select: { id: true } });
   if (!existing) {
-    res.status(404).json({ error: 'Not found' });
+    res.status(404).json({ error: 'Élément introuvable. Il a peut-être été supprimé : actualise la page.' });
     return;
   }
   // Un compte qui porte des lignes (corbeille comprise) ne se supprime pas :

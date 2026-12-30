@@ -6,6 +6,7 @@ import { round2 } from './money.js';
 import { LINES_ORDERED } from './ledger.js';
 import { resyncAccountOrders } from './holdingCash.js';
 import { readPlan, restorePlan } from './planning.js';
+import { dropReplacedDefaults } from './defaultProfile.js';
 
 // Sauvegarde JSON : export complet (ou partiel) d'un utilisateur et import
 // idempotent. Utilisé par l'export manuel, l'import JSON et les sauvegardes
@@ -309,7 +310,11 @@ export const importOptions = { maxWait: 10_000, timeout: 5 * 60_000 };
 
 export async function importPayload(user_id: number, payload: BackupPayload): Promise<ImportSummary> {
   return prismaBase.$transaction(
-    (tx) => importInTransaction(tx, user_id, payload),
+    async (tx) => {
+      if (!(await tx.user.findUnique({ where: { id: user_id }, select: { id: true } }))) throw new HttpError(404, 'Profil introuvable.');
+      await dropReplacedDefaults(tx, user_id, payload);
+      return importInTransaction(tx, user_id, payload);
+    },
     importOptions,
   );
 }
@@ -404,7 +409,15 @@ export async function importInTransaction(db: Prisma.TransactionClient, user_id:
     const hit = await uidLookup('account', raw.uid);
     if (hit.reuseId) { accountMap.set(num(raw.id, -1), hit.reuseId); accountsByName.set(n, hit.reuseId); summary.accounts.reused += 1; continue; }
     let id = accountsByName.get(n);
-    if (id) summary.accounts.reused += 1;
+    if (id) {
+      // Compte de même nom jamais utilisé (solde 0, aucune ligne ni relevé) :
+      // il prend le solde de la sauvegarde, sinon ce solde serait perdu.
+      await db.account.updateMany({
+        where: { id, initial_balance: 0, transaction_lines: { none: {} }, snapshots: { none: {} }, holdings: { none: {} } },
+        data: { initial_balance: round2(num(raw.initial_balance)), ...(parseDay(raw.initial_balance_date) ? { initial_balance_date: parseDay(raw.initial_balance_date)! } : {}) },
+      });
+      summary.accounts.reused += 1;
+    }
     else {
       const type = String(raw.type ?? '');
       if (!ACCOUNT_TYPES.has(type)) throw new HttpError(400, `Compte « ${n} » : type inconnu (${type || 'vide'})`);
@@ -1000,6 +1013,28 @@ export async function importInTransaction(db: Prisma.TransactionClient, user_id:
     summary.attachments.created += 1;
   }
 
-  if (payload.planning) await restorePlan(db, user_id, payload.planning);
+  if (payload.planning) {
+    // Copie vers un autre profil : les éléments ont reçu une nouvelle identité,
+    // les réglages de pilotage qui les désignent par leur uid doivent suivre.
+    const text = JSON.stringify(payload.planning);
+    const moved = new Map<string, string>();
+    const follow = async (model: UidModel, rows: Array<Record<string, unknown>> | undefined, ids: Map<number, number>) => {
+      for (const raw of rows ?? []) {
+        if (typeof raw.uid !== 'string' || !UUID_RE.test(raw.uid) || !text.includes(raw.uid)) continue;
+        const id = ids.get(num(raw.id, -1));
+        if (id == null) continue;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const row = await (db[model] as any).findUnique({ where: { id }, select: { uid: true } }) as { uid: string } | null;
+        if (row && row.uid !== raw.uid) moved.set(raw.uid, row.uid);
+      }
+    };
+    await follow('tag', payload.tags, tagMap);
+    await follow('account', payload.accounts, accountMap);
+    await follow('category', payload.categories, categoryMap);
+    await follow('recurringTransaction', payload.recurring, recurringMap);
+    await follow('transaction', payload.transactions, txMap);
+    const planning: unknown = JSON.parse(text.replace(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi, (uid) => moved.get(uid) ?? uid));
+    await restorePlan(db, user_id, planning);
+  }
   return summary;
 }

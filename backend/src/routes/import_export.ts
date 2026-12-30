@@ -1,6 +1,6 @@
 import { readPlan } from '../lib/planning.js';
 import { samePayee } from '../lib/matching.js';
-import type { PlanKind } from '@suzanne/shared';
+import { splitCsvCells, splitCsvRecords, type PlanKind } from '@suzanne/shared';
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import type { Prisma } from '@prisma/client';
@@ -118,16 +118,15 @@ importExportRouter.post('/users/:user_id/import.csv', asyncHandler(async (req, r
   const body = csvImportSchema.parse(req.body);
   if (body.account_id) await assertAccountOwned(user_id, body.account_id);
   const rules = await loadRules(user_id);
-  const lines = body.csv.split(/\r?\n/).filter((l) => l.trim().length > 0);
-  const delimiter = detectDelimiter(lines[0] ?? '');
-  const headers = splitCsv(lines[0] ?? '', delimiter).map((h) => h.trim());
+  const { records: lines, delimiter } = splitCsvRecords(body.csv);
+  const headers = splitCsvCells(lines[0] ?? '', delimiter).map((h) => h.trim());
   const dataLines = lines.slice(1);
   const mapping = resolveMapping(headers, body.mapping ?? null);
   let skipped = 0;
   const parsedRows: ParsedImportRow[] = [];
   const occurrences = new Map<string, number>();
   for (const [index, line] of dataLines.entries()) {
-    const cells = splitCsv(line, delimiter);
+    const cells = splitCsvCells(line, delimiter);
     const rawKey = line.trim().replace(/\s+/g, ' ');
     const occurrence = (occurrences.get(rawKey) ?? 0) + 1;
     occurrences.set(rawKey, occurrence);
@@ -148,7 +147,7 @@ importExportRouter.post('/users/:user_id/import.csv', asyncHandler(async (req, r
       skipped += 1;
       continue;
     }
-    const description = unescapeCsvText(descriptionRaw ?? '');
+    const description = unescapeCsvText(descriptionRaw ?? '').replace(/\s*\n\s*/g, ' ');
     const matchedRule = matchRule(rules, description);
     const type = typeRaw ? normalizeType(typeRaw, signedAmount) : signedAmount > 0 ? 'income' : 'expense';
     parsedRows.push({
@@ -661,43 +660,6 @@ export async function loadRules(user_id: number) {
 export function matchRule<T extends { pattern: string }>(rules: T[], description: string): T | undefined {
   const upper = description.toUpperCase();
   return rules.find((r) => upper.includes(r.pattern));
-}
-
-function splitCsv(line: string, delimiter: string): string[] {
-  const cells: string[] = [];
-  let current = '';
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i += 1) {
-    const char = line[i];
-    if (inQuotes) {
-      if (char === '"') {
-        if (line[i + 1] === '"') {
-          current += '"';
-          i += 1;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        current += char;
-      }
-    } else if (char === '"') {
-      inQuotes = true;
-    } else if (char === delimiter) {
-      cells.push(current.trim());
-      current = '';
-    } else {
-      current += char;
-    }
-  }
-  cells.push(current.trim());
-  return cells;
-}
-
-function detectDelimiter(header: string): string {
-  const delimiters = ['\t', ';', ','];
-  return delimiters
-    .map((delimiter) => ({ delimiter, count: header.split(delimiter).length }))
-    .sort((a, b) => b.count - a.count)[0]?.delimiter ?? ',';
 }
 
 function resolveMapping(

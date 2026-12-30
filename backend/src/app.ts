@@ -45,7 +45,7 @@ export function createApp() {
   app.use(healthRouter);
   app.use('/api', auditLog());
   app.use('/api', apiRouter);
-  app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'Adresse inconnue.' }));
 
   const publicDir = path.resolve(__dirname, '../public');
   // Les fichiers /assets/* sont hashés par Vite : sûrs à mettre en cache long terme.
