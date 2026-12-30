@@ -170,6 +170,7 @@ export function Investments({ userId, holdings, accounts, accountById, reportCur
               </tbody>
             </table>
           </div>
+          <p className="acc-muted">{t('patrimoine.investments.legend')}</p>
         </section>
       ))}
 

@@ -64,13 +64,10 @@ budgets.budgets.24_months,24 mois,24 months
 budgets.budgets.expense_category,Catégorie des dépenses,Expense category
 budgets.budgets.none_track_pot_only,Aucune (suivi de la cagnotte seulement),None (track the pot only)
 budgets.budgets.cycle_start,Début du cycle,Cycle start
-budgets.budgets.each_month_twelfth_depending_on,"Chaque mois, un douzième (selon la période) est mis de côté virtuellement ; les dépenses de la catégorie viennent en déduction. Aucun argent n’est déplacé.","Each month, a twelfth (depending on the period) is set aside virtually; the category's expenses are deducted. No money is moved."
+budgets.budgets.each_month_twelfth_depending_on,"Suzanne met une part de côté chaque mois, sur le papier : 1 200 € sur 12 mois font 100 € par mois. Aucun virement n’est fait. Les dépenses de la catégorie sont déduites.","Suzanne sets a share aside each month, on paper: €1,200 over 12 months is €100 a month. No transfer is made. Spending in the category is deducted."
 budgets.bills.bills,Factures ·,Bills ·
 budgets.bills.paid,payée,paid
 budgets.bills.paid_2,Payé,Paid
-budgets.bills.of,sur ~,of ~
-budgets.bills.expected,attendus,expected
-budgets.bills.remaining,· reste ~,· remaining ~
 budgets.bills.no_bills_expected_this_month,Aucune facture attendue ce mois-ci.,No bills expected this month.
 budgets.bills.new_bill,Nouvelle facture,New bill
 budgets.bills.schedule,Échéancier,Schedule
@@ -86,14 +83,13 @@ budgets.bills.first_due_date,Première échéance,First due date
 budgets.bills.frequency,Fréquence,Frequency
 budgets.bills.monthly,Mensuelle,Monthly
 budgets.bills.yearly,Annuelle,Yearly
-budgets.bills.interval,Intervalle,Interval
-budgets.bills.matching_pattern,Motif de rapprochement,Matching pattern
+budgets.bills.matching_pattern,Mot du libellé bancaire,Word in the bank label
 budgets.bills.empty_name,vide = le nom,empty = the name
 budgets.bills.account,Compte,Account
 budgets.bills.all,Tous,All
 budgets.bills.category,Catégorie,Category
 budgets.bills.all_2,Toutes,All
-budgets.bills.interval_3_quarterly_payment_is,Intervalle 3 = trimestrielle. Le paiement est repéré dans les dépenses dont le libellé contient le motif.,Interval 3 = quarterly. The payment is found among expenses whose label contains the pattern.
+budgets.bills.interval_3_quarterly_payment_is,Suzanne coche la facture quand une dépense contient ce mot dans son libellé.,Suzanne ticks the bill when an expense contains this word in its label.
 budgets.bills.cancel,Annuler,Cancel
 budgets.bills.payment_not_detected_cash_varying,"Le paiement n’a pas été repéré (espèces, libellé variable) ? Lie la dépense : elle comptera pour son mois.","Payment not detected (cash, varying label)? Link the expense: it will count for its month."
 budgets.bills.remove_link,Retirer le lien,Remove link
@@ -103,3 +99,8 @@ budgets.bills.no_expenses_found,Aucune dépense trouvée.,No expenses found.
 budgets.bills.close,Fermer,Close
 budgets.excluded_tags.note,Hors budgets : les opérations taguées {{names}} ne sont pas comptées.,Excluded from budgets: transactions tagged {{names}} aren’t counted.
 budgets.excluded_tags.manage,Gérer dans Tags,Manage in Tags
+budgets.bills.quarterly,Trimestrielle,Quarterly
+budgets.bills.half_yearly,Semestrielle,Half-yearly
+budgets.bills.every_two_months,Tous les 2 mois,Every 2 months
+budgets.bills.still_to_pay,· encore ~{{amount}} à payer,· ~{{amount}} still to pay
+budgets.bills.all_paid,· tout est payé,· all paid

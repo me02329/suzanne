@@ -132,6 +132,7 @@ function SingleSimulator({ fmt, ccy, peaBalance }: { fmt: (v: number) => string;
           </button>
         )}
       </div>
+      <p className="acc-muted">{t('analyses.simulator.not_guaranteed')}</p>
 
       <div className="kpis">
         <div className="kpi"><span>{t('analyses.simulator.paid_in')}</span><strong>{fmt(result.finalContributed)}</strong><small>{result.ceilingReachedMonth != null ? t('analyses.simulator.cap_reached_in_year_n', { n: Math.ceil((result.ceilingReachedMonth + 1) / 12) }) : num(monthly) > 0 ? t('analyses.simulator.amount_per_month', { amount: fmt(num(monthly)) }) : t('analyses.simulator.capital_only')}</small></div>

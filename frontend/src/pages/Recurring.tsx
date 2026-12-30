@@ -105,7 +105,7 @@ export function Recurring({ userId, recurring, accounts, categories, categoryByI
           </p>
         </div>
         <div className="pg-toolbar-actions">
-          <button type="button" className="secondary" onClick={() => void run(() => api.generateRecurring(userId), 'Récurrents générés')}>
+          <button type="button" className="secondary" onClick={() => void run(() => api.generateRecurring(userId), 'Opérations du mois créées')}>
             <CalendarClock size={16} />  {t('operations.recurring.generate_this_month')}
           </button>
           <button type="button" className="primary accent" onClick={() => setForm('new')}>

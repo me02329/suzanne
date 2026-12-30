@@ -109,6 +109,10 @@ export function WealthReturnCard({ userId, accounts, summary, currency, money }:
         </ul>
       )}
       <p className="acc-muted wr-note">{t('patrimoine.return.note')}</p>
+      <details className="acc-muted wr-note">
+        <summary>{t('patrimoine.return.how')}</summary>
+        <p>{t('patrimoine.return.method')}</p>
+      </details>
     </section>
   );
 }

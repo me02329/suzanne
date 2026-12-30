@@ -238,7 +238,9 @@ input::placeholder, textarea::placeholder { color: var(--faint); }
 .modal-header h2 { font-family: var(--font-display); }
 
 .toast { border-radius: 12px; box-shadow: var(--shadow-pop); font-weight: 550; }
-.toast-close { background: transparent; border: 0; color: inherit; cursor: pointer; display: grid; place-items: center; }
+/* « Annuler » garde sa largeur de texte (les boutons du toast font 24px par défaut). */
+.toast .toast-action { flex: 0 0 auto; width: auto; height: auto; min-height: 32px; padding: 0 6px; opacity: 1; }
+.toast-close { flex: 0 0 auto; background: transparent; border: 0; color: inherit; cursor: pointer; display: grid; place-items: center; }
 
 .month-picker { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; }
 .month-picker select { border: 0; background: transparent; min-height: 36px; font-weight: 600; }
@@ -463,6 +465,26 @@ a.stat-link:hover { border-color: var(--border-strong); }
 
 .form input, .form select, .form textarea { font-weight: 450; }
 .panel-note { font-weight: 450; }
+/* Lien dans un texte : couleur de l'app, jamais le bleu du navigateur. */
+:where(.content a) { color: var(--text); text-underline-offset: 3px; }
+.form-error { margin: 0; color: var(--expense); font-weight: 550; }
+
+/* Listes de choix (« Plus », « Que veux-tu prévoir ? »). */
+.nav-choices { list-style: none; margin: 0; padding: 0; }
+.nav-choices li + li { border-top: 1px solid var(--border); }
+.nav-choices button {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 4px;
+  border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+}
+.nav-choices button > span { flex: 1; min-width: 0; }
+.nav-choices button:hover, .nav-choices button.active { background: var(--surface-muted); }
+.nav-choices small { display: block; color: var(--muted); font-weight: 500; }
+.plan-ask {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; margin: 0 0 12px; padding: 0;
+  border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.plan-ask:hover { color: var(--text); }
+.topbar-help { display: inline-grid; place-items: center; color: var(--muted); }
 
 .mobile-settings { display: none; }
 
@@ -476,30 +498,27 @@ a.stat-link:hover { border-color: var(--border-strong); }
   .topbar { padding-top: calc(16px + env(safe-area-inset-top)); align-items: center; }
   .topbar-tools .search-box input { width: 100%; }
 
-  /* Barre du bas : toutes les sections ; l'active s'élargit en pastille avec
-     son titre, les autres ne montrent que leur icône. */
+  /* Barre du bas : cinq sections nommées et « Plus ». */
   .tabbar {
     position: fixed; inset: auto 0 0 0; z-index: 40;
     display: flex; align-items: center; gap: 2px;
     height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
-    padding: 0 8px env(safe-area-inset-bottom);
+    padding: 0 4px env(safe-area-inset-bottom);
     background: color-mix(in srgb, var(--surface) 94%, transparent);
     backdrop-filter: blur(14px);
     border-top: 1px solid var(--border);
   }
   .tabbar-item {
-    flex: 1 1 0; min-width: 0; height: 44px;
-    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-    border: 0; border-radius: 999px; background: none; cursor: pointer;
-    color: var(--muted); font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden;
-    padding: 0;
-    transition: flex-grow 320ms var(--ease-out-app, ease), background-color 220ms ease, color 200ms ease;
+    flex: 1 1 0; min-width: 0; height: 52px; padding: 4px 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    border: 0; border-radius: 12px; background: none; cursor: pointer;
+    color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap;
+    transition: background-color 200ms ease, color 200ms ease;
   }
   .tabbar-item svg { flex: none; }
-  .tabbar-label { max-width: 0; opacity: 0; overflow: hidden; transition: max-width 320ms var(--ease-out-app, ease), opacity 200ms ease; }
-  .tabbar-item.active { flex-grow: 3.4; padding: 0 10px; background: var(--accent-fill); color: var(--on-accent); }
+  .tabbar-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .tabbar-item.active { background: var(--accent-fill); color: var(--on-accent); font-weight: 700; }
   .tabbar-item.active svg { stroke-width: 2.2; }
-  .tabbar-item.active .tabbar-label { max-width: 120px; opacity: 1; }
 
   /* Préférences sur téléphone : profil, devise… (barre latérale absente). */
   .mobile-settings { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 14px; }

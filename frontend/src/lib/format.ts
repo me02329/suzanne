@@ -98,12 +98,12 @@ export function txLabel(t: Transaction, categoryById: Map<number, Category>) {
       .filter(Boolean);
     if (names.length > 0) return names.join(' + ');
   }
-  return t.description || (t.type === 'transfer' ? 'Transfert' : categoryById.get(t.category_id ?? -1)?.name) || 'Transaction';
+  return t.description || (t.type === 'transfer' ? 'Virement' : categoryById.get(t.category_id ?? -1)?.name) || 'Opération';
 }
 
 export function typeLabel(type: TransactionType) {
   if (type === 'income') return 'Revenu';
-  if (type === 'transfer') return 'Transfert';
+  if (type === 'transfer') return 'Virement';
   return 'Dépense';
 }
 

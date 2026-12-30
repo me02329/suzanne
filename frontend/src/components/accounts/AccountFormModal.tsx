@@ -49,7 +49,7 @@ export function AccountFormModal({ userId, account, accounts, institutions: give
     const initial = parseDecimal(data.get('initial_balance') || '0');
     if (!Number.isFinite(initial)) { setError('Solde initial invalide.'); return; }
     const newInstitution = String(data.get('new_institution') ?? '').trim();
-    if (institution === NEW_INSTITUTION && !newInstitution) { setError('Donne un nom à la nouvelle institution.'); return; }
+    if (institution === NEW_INSTITUTION && !newInstitution) { setError('Donne un nom au nouvel établissement.'); return; }
     setError(null);
     const body = {
       name: String(data.get('name')).trim(),
@@ -168,7 +168,7 @@ function InstitutionRow({ userId, institution, used, run }: { userId: number; in
   const save = () => {
     const next = name.trim();
     if (!next || next === institution.name) { setEditing(false); return; }
-    void run(() => api.updateInstitution(userId, institution.id, { name: next }), 'Institution renommée')
+    void run(() => api.updateInstitution(userId, institution.id, { name: next }), 'Établissement renommé')
       .then((ok) => { if (ok) setEditing(false); });
   };
   return (
@@ -192,7 +192,7 @@ function InstitutionRow({ userId, institution, used, run }: { userId: number; in
             disabled={used}
             onClick={() => void run(
               () => api.deleteInstitution(userId, institution.id),
-              'Institution supprimée',
+              'Établissement supprimé',
               { undo: () => api.createInstitution(userId, { name: institution.name }) },
             )}
           ><Trash2 size={15} /></button>

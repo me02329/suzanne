@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Search, X } from 'lucide-react';
+import { CircleHelp, Ellipsis, Search, X } from 'lucide-react';
 import {
   REPORT_CURRENCIES,
   type Account,
@@ -24,7 +24,9 @@ import {
 } from '@suzanne/shared';
 import { api } from './lib/api';
 import { currentMonthIso } from './lib/format';
-import { MONTH_TABS, navItems, navSections, normalizeTab, pathForTab, sectionForTab, tabFromPath, tabLabel, type Tab } from './lib/nav';
+import { MONTH_TABS, navItems, navSections, normalizeTab, pathForTab, sectionForTab, tabFromPath, tabLabel, type Tab, PLANNING_PAGES, mainSections, moreSections } from './lib/nav';
+import { guidePath } from './lib/guide';
+import { MoreMenu, PlanChooser } from './components/NavMenus';
 import type { Run } from './lib/run';
 import { usePersistedState } from './lib/storage';
 import { useGlobalShortcuts } from './lib/useGlobalShortcuts';
@@ -100,7 +102,6 @@ export default function App() {
     lastTabIndex.current = tabIndex;
   }
   const [lastTab, setLastTab] = usePersistedState<Tab>('active_tab', 'dashboard');
-  // Barre du bas (téléphone) : pages et ordre choisis par l'utilisateur.
   const [theme, setTheme] = useTheme();
 
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
@@ -125,7 +126,8 @@ export default function App() {
   // suppression) — voir run() et l'option `undo`.
   const [notice, setNotice] = useState<{ message: string; action?: { label: string; onClick: () => void } } | null>(null);
   const [loading, setLoading] = useState(false);
-  // Mobile : feuille « Plus » (sections hors barre d'onglets + réglages rapides).
+  // Mobile : feuille « Plus » (sections hors barre d'onglets).
+  const [moreOpen, setMoreOpen] = useState(false);
   // Mobile : la recherche est repliée derrière une icône.
   const [searchOpen, setSearchOpen] = useState(false);
   // Barre d'onglets défilante (mobile) : l'onglet actif est ramené à l'écran.
@@ -490,6 +492,9 @@ export default function App() {
             {userId && <SearchBox userId={userId} onNavigate={(next) => { setSearchOpen(false); setActiveTab(next); }} />}
             {userId && section.id === 'ops' && <BankSyncButton userId={userId} run={run} />}
             {controls}
+            {tab !== 'guide' && (
+              <Link className="icon-ghost topbar-help" to={guidePath(tab)} aria-label={t('ui.app.page_help')} title={t('ui.app.page_help')}><CircleHelp size={18} /></Link>
+            )}
             {loading && <span className="spinner" aria-label={t('ui.app.loading')} />}
           </div>
         </header>
@@ -510,14 +515,13 @@ export default function App() {
         )}
 
         <main className="content">
+        {section.id === 'plan' && <PlanChooser onPick={setActiveTab} />}
         <Suspense fallback={<div className="page-loading">{t('ui.app.loading_2')}</div>}>
         {/* Keyed by pathname so the wrapper remounts on every navigation and
             replays the fade — whatever element the page uses as its root. */}
         {/* Téléphone (pas de barre latérale) : profil, devise… en tête des Préférences. */}
         {tab === 'settings' && <div className="mobile-settings">{settingsControls}</div>}
         <div className="page-fade" key={location.pathname} data-dir={pageDir.current}>
-        {userId && ['/dashboard','/forecast','/transactions','/loans','/anomalies','/rules'].includes(location.pathname) &&
-          <Planning key={userId} userId={userId} page={location.pathname} run={run} version={dataVersion}/>}
         <Routes>
           <Route path="/" element={<Navigate to={pathForTab(normalizeTab(lastTab))} replace />} />
           <Route
@@ -590,27 +594,30 @@ export default function App() {
           <Route path="/loans" element={userId ? <Loans userId={userId} accounts={accounts} institutions={institutions} categories={categories} dataVersion={dataVersion} run={run} /> : null} />
           <Route path="/diversification" element={userId ? <Diversification userId={userId} accounts={accounts} institutions={institutions} summary={summary} reportCurrency={reportCurrency} run={run} /> : null} />
           <Route path="/bank/*" element={userId ? <Bank userId={userId} accounts={accounts} run={run} /> : null} />
-          <Route path="/goals" element={userId ? <Goals userId={userId} goals={goals} accounts={accounts} accountById={accountById} run={run} /> : null} />
+          <Route path="/goals" element={userId ? <Goals userId={userId} goals={goals} accounts={accounts} accountById={accountById} balances={reportCurrency === 'EUR' ? summary?.account_balances : undefined} run={run} /> : null} />
           <Route path="/investments" element={userId ? <Investments userId={userId} holdings={holdings} accounts={accounts} accountById={accountById} reportCurrency={reportCurrency} dataVersion={dataVersion} run={run} /> : null} />
           <Route path="/alerts" element={userId ? <Alerts userId={userId} alerts={alerts} triggered={triggeredAlerts} accounts={accounts} goals={goals} accountById={accountById} run={run} /> : null} />
           <Route path="/anomalies" element={userId ? <Anomalies userId={userId} accounts={accounts} accountById={accountById} categories={categories} categoryById={categoryById} dataVersion={dataVersion} run={run} /> : null} />
           <Route path="/rules" element={userId ? <Rules userId={userId} rules={rules} categories={categories} categoryById={categoryById} tags={tags} dataVersion={dataVersion} run={run} /> : null} />
-          <Route path="/tools" element={userId ? <Tools userId={userId} accounts={accounts} run={run} /> : null} />
+          <Route path="/sharing" element={null} />
+          <Route path="/tools" element={userId ? <Tools userId={userId} accounts={accounts} run={run} runUsers={runUsers} /> : null} />
           <Route path="/users" element={<UsersPage users={users} currentUserId={userId} run={runUsers} onOpen={setUserId} />} />
           <Route path="/simulator" element={userId ? <Simulator userId={userId} accounts={accounts} institutions={institutions} summary={summary} reportCurrency={reportCurrency} /> : null} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/guide" element={<Guide />} />
           <Route path="*" element={<Navigate to={pathForTab(normalizeTab(lastTab))} replace />} />
         </Routes>
+        {/* Pilotage : complète la page, toujours après son contenu. */}
+        {userId && PLANNING_PAGES.includes(location.pathname) &&
+          <Planning key={userId} userId={userId} page={location.pathname} run={run} version={dataVersion} month={month} />}
         </div>
         </Suspense>
         </main>
       </div>
 
-      {/* Barre du bas : toutes les sections. Celle où l'on est s'élargit et
-          montre son titre ; les autres, leur icône seule. */}
+      {/* Barre du bas : cinq sections nommées, le reste dans « Plus ». */}
       <nav className="tabbar" aria-label={t('ui.app.navigation')}>
-        {navSections.map((s) => {
+        {mainSections.map((s) => {
           const active = s.id === section.id;
           return (
             <button
@@ -625,7 +632,11 @@ export default function App() {
             </button>
           );
         })}
+        <button type="button" className={moreSections.includes(section) ? 'tabbar-item active' : 'tabbar-item'} aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
+          <Ellipsis size={20} strokeWidth={1.75} /><span className="tabbar-label">{t('ui.nav.more')}</span>
+        </button>
       </nav>
+      {moreOpen && <MoreMenu current={tab} onPick={setActiveTab} onClose={() => setMoreOpen(false)} />}
 
       {shortcutsOpen && (
         <Modal title={t('ui.app.keyboard_shortcuts')} onClose={() => setShortcutsOpen(false)}>

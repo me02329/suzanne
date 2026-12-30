@@ -588,6 +588,7 @@ function LinkRow({ userId, link: l, accounts, run, onChanged }: { userId: number
           </span>
         ) : null}
         {summary && <span className="muted">{summary}</span>}
+        {r?.balance_error && <span className="bank-balance-error" role="status">{t('reglages.bank.balance_missing')}</span>}
       </div>
     </li>
   );

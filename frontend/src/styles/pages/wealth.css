@@ -3,6 +3,8 @@
 .wl .chart-full, .wl .charts-grid { margin: 0; }
 .wl-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
 .wl-toolbar select, .wl-toolbar input { min-width: 0; }
+.wl-advanced { margin: 8px 0; }
+.wl-advanced summary { width: fit-content; padding: 6px 0; cursor: pointer; color: var(--muted); font-size: 13.5px; font-weight: 600; }
 .wl-toggles { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
 .wl-toggles label {
   display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px;

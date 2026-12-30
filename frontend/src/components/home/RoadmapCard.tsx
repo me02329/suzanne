@@ -70,6 +70,11 @@ export function RoadmapCard({ userId, accounts, summary, reportCurrency }: {
     });
   }, [accounts, pyramid, valuation, summary, investingMonths]);
 
+  const hint = (id: RoadmapStepId, params?: Record<string, string | number>) => {
+    if (!params && id === 'budget') return t('accueil.roadmap.budget_empty');
+    if (!params && id === 'emergency') return t('accueil.roadmap.emergency_empty');
+    return t(STEP_TEXT[id].hint, fmtParams(params));
+  };
   const fmtParams = (p?: Record<string, string | number>) => Object.fromEntries(Object.entries(p ?? {}).map(([k, v]) => [k, typeof v === 'number' ? v.toLocaleString(localeTag()) : v]));
   if (!roadmap) return null;
   const next = roadmap.steps.find((s) => s.id === roadmap.next);
@@ -89,7 +94,7 @@ export function RoadmapCard({ userId, accounts, summary, reportCurrency }: {
         <div className="rm-next">
           <span className="rm-next-label">{t('accueil.roadmap.next_step')}</span>
           <strong>{t(STEP_TEXT[next.id].title)}</strong>
-          <p className="acc-muted">{t(STEP_TEXT[next.id].hint, fmtParams(next.params))}</p>
+          <p className="acc-muted">{hint(next.id, next.params)}</p>
           <Link className="rm-next-link" to={next.link}>{t(STEP_TEXT[next.id].action)} <ArrowRight size={14} /></Link>
         </div>
       )}
@@ -102,7 +107,7 @@ export function RoadmapCard({ userId, accounts, summary, reportCurrency }: {
               <div>
                 <Link to={s.link}>{t(STEP_TEXT[s.id].title)}</Link>
                 {s.status === 'optional' && <small className="acc-muted"> · {t('accueil.roadmap.optional')}</small>}
-                <p className="acc-muted">{t(STEP_TEXT[s.id].hint, fmtParams(s.params))}</p>
+                <p className="acc-muted">{hint(s.id, s.params)}</p>
               </div>
             </li>
           ))}

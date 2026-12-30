@@ -1,10 +1,13 @@
 import {
+  averageMonthlyExpenses,
+  completeMonths,
   recurringMonthlyEquivalent,
   type Budget,
   type Category,
   type DashboardSummary,
   type RecurringTransaction,
 } from '@suzanne/shared';
+import { currentMonthIso } from './format';
 
 // Derived "financial health" indicators. These are ratios (savings rate,
 // emergency-fund coverage, recurring load, budget adherence) rather than the
@@ -69,6 +72,8 @@ export interface HealthInput {
   categoryById: Map<number, Category>;
   // Converts a recurring amount (account currency) to the report currency.
   rateFor: (accountId: number | null) => number;
+  /** Mois en cours (AAAA-MM), exclu des moyennes. */
+  currentMonth?: string;
 }
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
@@ -98,6 +103,7 @@ export function computeHealth({
   expensesByCategory,
   categoryById,
   rateFor,
+  currentMonth = currentMonthIso(),
 }: HealthInput): HealthMetrics {
   // --- Savings rate (net / income) over months that actually had income ---
   const withIncome = monthlyCashflow.filter((m) => m.income > 0);
@@ -105,11 +111,12 @@ export function computeHealth({
   const currentRate = series.length ? series[series.length - 1]!.rate : null;
   // Moyenne pondérée (épargne totale / revenus totaux) : un mois presque sans
   // revenu (taux de −1 000 %) ne fausse pas la moyenne.
-  const totalIncome = withIncome.reduce((s, m) => s + m.income, 0);
-  const averageRate = totalIncome > 0 ? withIncome.reduce((s, m) => s + m.net, 0) / totalIncome : null;
+  const complete = completeMonths(withIncome, currentMonth);
+  const totalIncome = complete.reduce((s, m) => s + m.income, 0);
+  const averageRate = totalIncome > 0 ? complete.reduce((s, m) => s + m.net, 0) / totalIncome : null;
 
   // --- Emergency fund: liquid balance / average monthly expenses ---
-  const avgMonthlyExpenses = mean(monthlyCashflow.filter((m) => m.expenses > 0).map((m) => m.expenses)) ?? 0;
+  const avgMonthlyExpenses = averageMonthlyExpenses(monthlyCashflow, currentMonth) ?? 0;
   const monthsCovered = avgMonthlyExpenses > 0 ? liquidBalance / avgMonthlyExpenses : null;
 
   // --- Recurring load: monthly fixed commitments as a share of income ---
@@ -118,7 +125,7 @@ export function computeHealth({
       .filter((r) => r.active && r.type === 'expense')
       .reduce((sum, r) => sum + recurringMonthlyEquivalent(r) * rateFor(r.account_id), 0),
   );
-  const avgMonthlyIncome = mean(withIncome.map((m) => m.income)) ?? 0;
+  const avgMonthlyIncome = mean(complete.map((m) => m.income)) ?? 0;
   const recurringShare = avgMonthlyIncome > 0 ? monthlyFixed / avgMonthlyIncome : null;
 
   // --- Budget adherence for the current month ---

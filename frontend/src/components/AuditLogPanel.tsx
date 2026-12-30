@@ -10,10 +10,14 @@ import { localeTag } from '../i18n';
 
 const ACTION_LABEL: Record<string, string> = { POST: 'Création', PATCH: 'Modification', PUT: 'Modification', DELETE: 'Suppression' };
 const ENTITY_LABEL: Record<string, string> = {
-  transactions: 'Transaction', accounts: 'Compte', categories: 'Catégorie', budgets: 'Budget',
+  transactions: 'Opération', accounts: 'Compte', categories: 'Catégorie', budgets: 'Budget',
   recurring: 'Récurrent', goals: 'Objectif', 'savings-goals': 'Objectif', bills: 'Facture',
-  holdings: 'Position', alerts: 'Alerte', snapshots: 'Snapshot', rules: 'Règle', tags: 'Tag',
-  attachments: 'Pièce jointe', backups: 'Sauvegarde', institutions: 'Institution',
+  holdings: 'Position', alerts: 'Alerte', snapshots: 'Relevé de solde', rules: 'Règle', tags: 'Tag',
+  attachments: 'Pièce jointe', backups: 'Sauvegarde', institutions: 'Établissement',
+  'category-rules': 'Règle de catégorie', 'tag-rules': 'Règle de tag', 'sinking-funds': 'Provision', 'global-budgets': 'Budget du mois', 'global-budget': 'Budget du mois',
+  'recurring-transactions': 'Récurrent', 'account-snapshots': 'Relevé de solde', 'transfer-pairs': 'Virements reliés', loans: 'Prêt', planning: 'Réglage de prévision',
+  'import.csv': 'Import CSV', 'import.json': 'Restauration', 'import.statement': 'Import de relevé', 'complete-transfer': 'Déplacement du profil',
+  automations: 'Rattachement automatique', anomalies: 'Vérification', bank: 'Banque', ai: 'Assistant', 'allocation-target': 'Allocation cible', settings: 'Préférences',
 };
 
 // Journal d'audit : dernières mutations (qui/quoi/quand).

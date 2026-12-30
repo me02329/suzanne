@@ -20,9 +20,9 @@ import { useTranslation } from 'react-i18next';
 import { alertDialog, promptDialog } from '../components/Dialogs';
 
 const EXPORT_ENTITIES = [
-  { key: 'transactions', label: 'Transactions' },
+  { key: 'transactions', label: 'Opérations' },
   { key: 'accounts', label: 'Comptes' },
-  { key: 'institutions', label: 'Institutions' },
+  { key: 'institutions', label: 'Établissements' },
   { key: 'categories', label: 'Catégories' },
   { key: 'tags', label: 'Tags' },
   { key: 'category_rules', label: 'Règles d\'auto-catégorisation' },
@@ -31,7 +31,7 @@ const EXPORT_ENTITIES = [
   { key: 'goals', label: 'Objectifs' },
   { key: 'goal_contributions', label: 'Versements d\'objectifs' },
   { key: 'bills', label: 'Factures attendues' },
-  { key: 'snapshots', label: 'Snapshots de solde' },
+  { key: 'snapshots', label: 'Relevés de solde' },
   { key: 'holdings', label: 'Positions et ordres de bourse' },
   { key: 'alerts', label: 'Alertes' },
   { key: 'import_mappings', label: "Profils d'import CSV" },
@@ -50,7 +50,7 @@ function currentYearRange() {
   return { from: `${year}-01-01`, to: todayIso() };
 }
 
-export function Tools({ userId, accounts, run }: { userId: number; accounts: Account[]; run: Run }) {
+export function Tools({ userId, accounts, run, runUsers }: { userId: number; accounts: Account[]; run: Run; runUsers: Run }) {
   const { t } = useTranslation();
   const [csv, setCsv] = useState('');
   const [importOpen, setImportOpen] = useState(false);
@@ -264,9 +264,6 @@ export function Tools({ userId, accounts, run }: { userId: number; accounts: Acc
 
   return (
     <section className="st-page tools-page">
-      {/* Synchronisation bancaire en tête : la façon la plus simple de faire entrer ses opérations.
-          Absente en mode local (sans serveur : ni clé privée, ni accès au fournisseur). */}
-      {activeBackend() === 'server' && <Bank userId={userId} accounts={accounts} run={run} embedded />}
       <div className="st-tools-grid">
         <section className="panel st-actions" aria-labelledby="tools-import-title">
           <h2 id="tools-import-title" className="st-list-title">{t('reglages.tools.import')}</h2>
@@ -307,6 +304,10 @@ export function Tools({ userId, accounts, run }: { userId: number; accounts: Acc
         </section>
       </div>
 
+      {/* Synchronisation bancaire après l'import : elle demande une configuration du serveur.
+          Absente en mode local (sans serveur : ni clé privée, ni accès au fournisseur). */}
+      {activeBackend() === 'server' && <Bank userId={userId} accounts={accounts} run={run} embedded />}
+
       {lastCsvImport && (
         <section className="panel st-import-result" aria-live="polite">
           <div className="st-import-head">
@@ -336,7 +337,7 @@ export function Tools({ userId, accounts, run }: { userId: number; accounts: Acc
       )}
 
       <div className="st-tools-grid st-tools-data">
-        <BackupsPanel userId={userId} run={run} />
+        <BackupsPanel userId={userId} run={run} runUsers={runUsers} />
         <AuditLogPanel userId={userId} />
       </div>
 
@@ -363,7 +364,7 @@ export function Tools({ userId, accounts, run }: { userId: number; accounts: Acc
               </div>
               <input ref={fileInputRef} type="file" accept=".csv,text/csv" hidden onChange={onFileInput} />
             </div>
-            <label>{t('reglages.tools.account')}<select name="account_id"><option value="">{t('reglages.tools.none')}</option>{pickableAccounts(accounts).map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}</select></label>
+            <label>{t('reglages.tools.account')}<select name="account_id" required defaultValue={pickableAccounts(accounts).length === 1 ? pickableAccounts(accounts)[0]!.id : ''}><option value="" disabled>{t('reglages.tools.choose_account')}</option>{pickableAccounts(accounts).map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}</select></label>
             <label>{t('reglages.tools.date_format')}<select value={dateFormat} onChange={(e) => setDateFormat(e.target.value as ImportDateFormat)}>
               <option value="auto">{t('reglages.tools.auto_detect')}</option>
               <option value="yyyy-mm-dd">{t('reglages.tools.yyyy_mm_dd')}</option>

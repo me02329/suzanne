@@ -15,8 +15,8 @@ patrimoine.base_100_each_series_starts,Base 100 : chaque série démarre à 100 
 patrimoine.by_group,Par groupe,By group
 patrimoine.cash,Liquidités,Cash
 patrimoine.couldn_t_refresh_rate_for,Impossible de rafraîchir le taux pour {{currencies}}. Les montants convertis utilisent un taux périmé ou approché — réessaie plus tard.,Couldn't refresh the rate for {{currencies}}. Converted amounts use a stale or approximate rate — try again later.
-patrimoine.count_transaction_without_account_all,"{{count}} transaction sans compte, toutes périodes","{{count}} transaction without an account, all periods"
-patrimoine.count_transactions_without_account_all,"{{count}} transactions sans compte, toutes périodes","{{count}} transactions without an account, all periods"
+patrimoine.count_transaction_without_account_all,"{{count}} opération sans compte, toutes périodes","{{count}} transaction without an account, all periods"
+patrimoine.count_transactions_without_account_all,"{{count}} opérations sans compte, toutes périodes","{{count}} transactions without an account, all periods"
 patrimoine.crypto,Crypto,Crypto
 patrimoine.custom,Personnalisé,Custom
 patrimoine.day,Jour,Day
@@ -26,7 +26,7 @@ patrimoine.high_cash_on_checking_account,Cash élevé sur compte courant,High ca
 patrimoine.high_crypto_share_net_worth,Crypto élevée dans le patrimoine,High crypto share of net worth
 patrimoine.investments,Investissements,Investments
 patrimoine.liabilities_to_watch,Passifs à suivre,Liabilities to watch
-patrimoine.linear,Linéaire,Linear
+patrimoine.linear,Normale,Normal
 patrimoine.lines,Lignes,Lines
 patrimoine.loading_history,Chargement de l'historique…,Loading history…
 patrimoine.month,Mois,Month
@@ -42,8 +42,8 @@ patrimoine.no_balance_to_break_down,Aucun solde à répartir.,No balance to brea
 patrimoine.not_enough_history_yet_to,Pas encore assez d'historique pour tracer cette plage.,Not enough history yet to plot this range.
 patrimoine.other,Autres,Other
 patrimoine.pct_assets_are_in_crypto,{{pct}} % des actifs sont en crypto.,{{pct}}% of assets are in crypto.
-patrimoine.pseudo_log,Pseudo-log,Pseudo-log
-patrimoine.pseudo_log_zero_and_negative,"Pseudo-log : zéro et les soldes négatifs restent affichables, tandis que les gros écarts sont compressés. Le tooltip conserve le montant réel.",Pseudo-log: zero and negative balances stay visible while large gaps are compressed. The tooltip keeps the real amount.
+patrimoine.pseudo_log,Compressée,Compressed
+patrimoine.pseudo_log_zero_and_negative,Échelle compressée : les grands écarts sont resserrés pour voir aussi les petits comptes. L’infobulle garde le montant réel.,Compressed scale: large gaps are squeezed so small accounts stay visible. The tooltip keeps the real amount.
 patrimoine.savings_accounts,Livrets,Savings accounts
 patrimoine.series_breakdown,Découpage des séries,Series breakdown
 patrimoine.snapshot_as_today_independent_selected,"Photographie à date, indépendante du mois sélectionné","Snapshot as of today, independent of the selected month"
@@ -51,7 +51,7 @@ patrimoine.start_range,Début de la période,Start of range
 patrimoine.total,Total,Total
 patrimoine.view_and_fix,Voir et corriger,View and fix
 patrimoine.week,Semaine,Week
-patrimoine.ytd,YTD,YTD
+patrimoine.ytd,Depuis janvier,Since January
 patrimoine.growth.title,Intérêts composés,Compound interest
 patrimoine.growth.projection,Projection,Projection
 patrimoine.growth.actual,Réel,Actual
@@ -65,7 +65,7 @@ patrimoine.growth.projection_lower,projection,projection
 patrimoine.growth.of_which_interest,dont intérêts,of which interest
 patrimoine.growth.pct_of_value,{{pct}} de la valeur,{{pct}} of the value
 patrimoine.growth.annualized_return,Rendement annualisé,Annualized return
-patrimoine.growth.xirr_since_opening,XIRR depuis l’ouverture,XIRR since opening
+patrimoine.growth.xirr_since_opening,Rendement annuel depuis l’ouverture,Annual return since opening
 patrimoine.growth.annual_return_pct,Rendement annuel (%),Annual return (%)
 patrimoine.growth.monthly_contribution,Versement mensuel ({{ccy}}),Monthly contribution ({{ccy}})
 patrimoine.growth.defaults_note,"Par défaut : 7 %/an (moyenne long terme des actions) — ton rendement réel depuis l’ouverture est de {{rate}}/an — et ton versement mensuel moyen. Capitalisation mensuelle, sans frais ni impôt.","Defaults: 7%/yr (long-term equity average) — your actual return since opening is {{rate}}/yr — and your average monthly contribution. Monthly compounding, no fees or tax."
@@ -442,4 +442,13 @@ patrimoine.return.start_value,Au départ,At start
 patrimoine.return.net_deposits,Versé (net),Contributed (net)
 patrimoine.return.gain,Gagné,Gained
 patrimoine.return.current,Aujourd’hui,Today
-patrimoine.return.note,"Livrets, PEL, PEA, compte-titres, assurance-vie, PER et crypto (hors société). Les virements depuis tes autres comptes sont des versements, pas du rendement ; ceux entre placements s'annulent. Taux annualisé (XIRR) ; par année : méthode de Dietz.","Passbooks, home savings plans, PEA, brokerage, life insurance, retirement plans and crypto (excluding the company). Transfers from your other accounts are contributions, not returns; those between investments cancel out. Annualized rate (XIRR); per year: Dietz method."
+patrimoine.return.note,"Livrets, PEL, PEA, compte-titres, assurance-vie, PER et crypto, hors société. Ce que tu verses n’est pas compté comme du rendement.","Savings accounts, PEL, PEA, brokerage, life insurance, retirement plans and crypto, excluding your company. What you pay in is not counted as return."
+patrimoine.return.how,Comment c’est calculé,How it is calculated
+patrimoine.return.method,"Le taux annuel tient compte de la date de chaque versement (méthode XIRR). Pour chaque année, le gain est rapporté à l’argent placé en moyenne (méthode de Dietz). Les virements entre placements s’annulent.","The annual rate accounts for the date of each contribution (XIRR method). For each year, the gain is compared with the average money invested (Dietz method). Transfers between investments cancel out."
+patrimoine.advanced,Réglages avancés,Advanced settings
+patrimoine.granularity,Un point par,One point per
+patrimoine.investments.legend,PRU : prix de revient moyen d’un titre. Latente : gain ou perte si tu vendais aujourd’hui.,Avg cost: average cost of one share. Unrealized: gain or loss if you sold today.
+patrimoine.goals.has_balance,{{name}} contient déjà {{amount}}. Lier le compte ne suffit pas : indique la part réservée à cet objectif.,{{name}} already holds {{amount}}. Linking the account is not enough: say how much is for this goal.
+patrimoine.goals.use_balance,Affecter ce que j’ai déjà,Assign what I already have
+patrimoine.goals.use_balance_note,Aucun virement n’est créé : cet argent est déjà sur le compte.,No transfer is made: this money is already in the account.
+patrimoine.goals.use_balance_done,Montant affecté à l’objectif,Amount assigned to the goal

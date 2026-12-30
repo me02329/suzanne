@@ -20,9 +20,18 @@ const dayLabel = (iso: string | null | undefined, withYear = false) => {
   return withYear ? `${d}/${m}/${y}` : `${d}/${m}`;
 };
 
-function frequencyLabel(bill: Bill): string {
-  const base = bill.frequency === 'yearly' ? 'an' : 'mois';
-  return bill.interval > 1 ? `Tous les ${bill.interval} ${base}` : bill.frequency === 'yearly' ? 'Annuelle' : 'Mensuelle';
+// Fréquence et intervalle réunis en un seul choix.
+const CADENCES: Record<string, string> = {
+  'monthly:1': 'budgets.bills.monthly',
+  'monthly:2': 'budgets.bills.every_two_months',
+  'monthly:3': 'budgets.bills.quarterly',
+  'monthly:6': 'budgets.bills.half_yearly',
+  'yearly:1': 'budgets.bills.yearly',
+};
+
+function frequencyLabel(bill: Pick<Bill, 'frequency' | 'interval'>): string {
+  const known = CADENCES[`${bill.frequency}:${bill.interval}`];
+  return known ? i18n.t(known) : `Tous les ${bill.interval} ${bill.frequency === 'yearly' ? 'ans' : 'mois'}`;
 }
 
 // Libellé + ton de l'étiquette de statut. `not_due` couvre aussi les factures
@@ -84,7 +93,8 @@ export function Bills({ userId, month, billsStatus, accounts, categories, accoun
 
   const due = billsStatus?.due_count ?? 0;
   const paid = billsStatus?.paid_count ?? 0;
-  const remaining = Math.max(0, (billsStatus?.expected_total ?? 0) - (billsStatus?.paid_total ?? 0));
+  // Seulement les factures pas encore payées : une facture réglée moins cher que prévu ne laisse rien à payer.
+  const remaining = entries.filter((e) => e.due && e.paid_amount === 0).reduce((sum, e) => sum + (e.bill.amount_min + e.bill.amount_max) / 2, 0);
 
   return (
     <section className="pg bills-page">
@@ -96,8 +106,8 @@ export function Bills({ userId, month, billsStatus, accounts, categories, accoun
               <strong className="pg-hero-value">{paid} <small>/ {due}  {t('budgets.bills.paid')}{due > 1 ? 's' : ''}</small></strong>
               <p className="pg-hero-sub">
                 
-                {t('budgets.bills.paid_2')} <strong>{money(billsStatus?.paid_total ?? 0)}</strong>  {t('budgets.bills.of')}{money(billsStatus?.expected_total ?? 0)}  {t('budgets.bills.expected')}
-                {remaining > 0 && <>  {t('budgets.bills.remaining')}<strong>{money(remaining)}</strong></>}
+                {t('budgets.bills.paid_2')} <strong>{money(billsStatus?.paid_total ?? 0)}</strong>{' '}
+                {remaining > 0 ? t('budgets.bills.still_to_pay', { amount: money(remaining) }) : t('budgets.bills.all_paid')}
               </p>
             </>
           ) : (
@@ -219,6 +229,7 @@ function BillFormModal({ userId, month, editing, accounts, categories, run, onCl
   const { t } = useTranslation();
   const [error, setError] = useState<string | null>(null);
   const expenseCategories = categories.filter((c) => c.type === 'expense');
+  const current = `${editing?.frequency ?? 'monthly'}:${editing?.interval ?? 1}`;
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -227,13 +238,14 @@ function BillFormModal({ userId, month, editing, accounts, categories, run, onCl
     const max = positiveAmount(data.get('amount_max'));
     if (min == null || max == null) { setError('Indique une fourchette de montants positifs.'); return; }
     if (max < min) { setError('Le montant max doit être supérieur ou égal au min.'); return; }
+    const cadence = String(data.get('cadence')).split(':');
     const body = {
       name: String(data.get('name')).trim(),
       amount_min: min,
       amount_max: max,
       start_date: String(data.get('start_date')),
-      frequency: String(data.get('frequency')) as Bill['frequency'],
-      interval: Number(data.get('interval') || 1),
+      frequency: cadence[0] as Bill['frequency'],
+      interval: Number(cadence[1]),
       pattern: String(data.get('pattern') || '').trim() || null,
       account_id: numberOrNull(data.get('account_id')),
       category_id: numberOrNull(data.get('category_id')),
@@ -252,13 +264,12 @@ function BillFormModal({ userId, month, editing, accounts, categories, run, onCl
         <label>{t('budgets.bills.max_amount')}<input name="amount_max" inputMode="decimal" autoComplete="off" defaultValue={amountInputValue(editing?.amount_max)} required /></label>
         <label>{t('budgets.bills.first_due_date')}<input name="start_date" type="date" defaultValue={editing?.start_date?.slice(0, 10) ?? `${month}-01`} required /></label>
         <label>{t('budgets.bills.frequency')}
-          <select name="frequency" defaultValue={editing?.frequency ?? 'monthly'}>
-            <option value="monthly">{t('budgets.bills.monthly')}</option>
-            <option value="yearly">{t('budgets.bills.yearly')}</option>
+          <select name="cadence" defaultValue={current}>
+            {Object.entries(CADENCES).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
+            {editing && !CADENCES[current] && <option value={current}>{frequencyLabel(editing)}</option>}
           </select>
         </label>
-        <label>{t('budgets.bills.interval')}<input name="interval" type="number" inputMode="numeric" min="1" max="24" defaultValue={editing?.interval ?? 1} /></label>
-        <label>{t('budgets.bills.matching_pattern')}<input name="pattern" defaultValue={editing?.pattern ?? ''} placeholder={t('budgets.bills.empty_name')} /></label>
+        <label className="full">{t('budgets.bills.matching_pattern')}<input name="pattern" defaultValue={editing?.pattern ?? ''} placeholder={t('budgets.bills.empty_name')} /></label>
         <label>{t('budgets.bills.account')}
           <select name="account_id" defaultValue={editing?.account_id ?? ''}>
             <option value="">{t('budgets.bills.all')}</option>

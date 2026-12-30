@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import {
+  completeMonths,
   blendedRate, doublingYears, projectWealth, TYPICAL_RETURNS,
   type Account, type AllocationTarget, type AssetBucket, type DashboardSummary, type Institution,
 } from '@suzanne/shared';
 import { api } from '../../lib/api';
+import { currentMonthIso } from '../../lib/format';
 import { usePyramid } from '../../lib/usePyramid';
 import { parseDecimal } from '../../lib/pea';
 import { useChartTheme } from '../../lib/chartTheme';
@@ -51,7 +53,7 @@ export function PyramidProjection({ userId, accounts, institutions, summary, rep
 
   // Épargne mensuelle actuelle : (revenus − dépenses) moyens sur 12 mois.
   const pace = useMemo(() => {
-    const rows = summary?.monthly_cashflow ?? [];
+    const rows = completeMonths(summary?.monthly_cashflow ?? [], currentMonthIso());
     return rows.length > 0 ? Math.max(0, rows.reduce((s, m) => s + m.income - m.expenses, 0) / rows.length) : 0;
   }, [summary]);
   const monthly = monthlyRaw == null ? Math.round(pace / 10) * 10 : Math.max(0, parseDecimal(monthlyRaw) || 0);

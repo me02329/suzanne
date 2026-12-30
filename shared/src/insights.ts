@@ -294,7 +294,6 @@ export function cashPlan(
     available,
     variable,
     salary: salary?.uid ?? null,
-    daily: cents(available / days),
     remaining,
   };
 }

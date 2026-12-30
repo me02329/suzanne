@@ -12,7 +12,7 @@ accueil.largest_expenses,Plus grosses dépenses,Largest expenses
 accueil.loading,Chargement…,Loading…
 accueil.months,mois,months
 accueil.net_flow,Flux net,Net flow
-accueil.net_worth,Valeur nette,Net worth
+accueil.net_worth,Patrimoine net,Net worth
 accueil.no_budget_this_month,Aucun budget ce mois-ci.,No budget this month.
 accueil.no_expenses_this_month,Aucune dépense ce mois-ci.,No expenses this month.
 accueil.nothing_expected_in_next_14,Rien d’attendu dans les 14 prochains jours.,Nothing expected in the next 14 days.
@@ -26,7 +26,7 @@ accueil.selected_month,Mois sélectionné,Selected month
 accueil.set_limits,Fixer des limites,Set limits
 accueil.subscriptions,Abonnements,Subscriptions
 accueil.the_most_expensive,le plus cher,the most expensive
-accueil.transactions,Transactions,Transactions
+accueil.transactions,Opérations,Transactions
 accueil.upcoming,À venir,Upcoming
 accueil.used,consommé,used
 accueil.view,Voir,View
@@ -63,3 +63,13 @@ accueil.roadmap.property_action,Ajouter un bien,Add a property
 accueil.roadmap.tax,Optimiser sa fiscalité,Optimize your taxes
 accueil.roadmap.tax_hint,"PER pour réduire l’impôt sur le revenu, dons… Un bonus, pas un objectif en soi.","Retirement plan to cut income tax, donations… A bonus, not a goal in itself."
 accueil.roadmap.tax_action,Ajouter un PER,Add a retirement plan
+accueil.roadmap.budget_empty,Ajoute tes premières dépenses avec leur catégorie pour savoir où part l’argent.,Add your first expenses with their category to see where money goes.
+accueil.roadmap.emergency_empty,Garde 3 à 6 mois de dépenses sur des livrets. Suzanne fera le calcul après un premier mois complet.,Keep 3 to 6 months of spending in savings accounts. Suzanne will work it out after a first full month.
+accueil.start.title,Par où commencer ?,Where to start?
+accueil.start.intro,Ton profil est vide. Une seule de ces actions suffit pour démarrer.,Your profile is empty. Any one of these is enough to get going.
+accueil.start.account,Indiquer le solde de mon compte,Enter my account balance
+accueil.start.account_hint,Suzanne part de ce montant.,Suzanne starts from this amount.
+accueil.start.import,Importer un fichier de ma banque,Import a file from my bank
+accueil.start.import_hint,"CSV, OFX ou QIF.","CSV, OFX or QIF."
+accueil.start.entry,Saisir une opération,Add a transaction
+accueil.start.entry_hint,"Une dépense ou un revenu, à la main.","An expense or income, by hand."

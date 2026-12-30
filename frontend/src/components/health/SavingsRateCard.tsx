@@ -4,11 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { CheckCircle2, Lightbulb } from 'lucide-react';
 import {
-  accountFeatures, FRENCH_AVERAGE_SAVINGS_RATE, monthlySavingsRates, payYourselfFirst,
+  accountFeatures, completeMonths, FRENCH_AVERAGE_SAVINGS_RATE, monthlySavingsRates, payYourselfFirst,
   type Account, type DashboardSummary, type Transaction,
 } from '@suzanne/shared';
 import { http } from '../../lib/api';
-import { formatMonth, money as moneyFmt } from '../../lib/format';
+import { currentMonthIso, formatMonth, money as moneyFmt } from '../../lib/format';
 import { localeTag } from '../../i18n';
 import { useChartTheme } from '../../lib/chartTheme';
 import '../../styles/components/savings-rate.css';
@@ -35,13 +35,13 @@ export function SavingsRateCard({ userId, summary, accounts, currency }: {
   })), [summary]);
   // Taux sur l'ensemble des 12 mois (cumul), plus parlant qu'une moyenne de pourcentages.
   const average = useMemo(() => {
-    const rows = summary?.monthly_cashflow ?? [];
+    const rows = completeMonths(summary?.monthly_cashflow ?? [], currentMonthIso());
     const income = rows.reduce((s, m) => s + m.income, 0);
     const expenses = rows.reduce((s, m) => s + m.expenses, 0);
     return income > 0 ? ((income - expenses) / income) * 100 : null;
   }, [summary]);
   const avgIncome = useMemo(() => {
-    const rows = (summary?.monthly_cashflow ?? []).filter((m) => m.income > 0);
+    const rows = completeMonths(summary?.monthly_cashflow ?? [], currentMonthIso()).filter((m) => m.income > 0);
     return rows.length > 0 ? rows.reduce((s, m) => s + m.income, 0) / rows.length : 0;
   }, [summary]);
 

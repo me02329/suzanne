@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import type { SearchResult } from '@suzanne/shared';
 
-export type Tab = 'dashboard' | 'wealth' | 'assistant' | 'transactions' | 'statistics' | 'accounts' | 'categories' | 'budgets' | 'recurring' | 'bills' | 'goals' | 'investments' | 'alerts' | 'anomalies' | 'rules' | 'tools' | 'users' | 'settings' | 'tags' | 'forecast' | 'health' | 'simulator' | 'loans' | 'bank' | 'diversification' | 'guide';
+export type Tab = 'dashboard' | 'wealth' | 'assistant' | 'transactions' | 'statistics' | 'accounts' | 'categories' | 'budgets' | 'recurring' | 'bills' | 'goals' | 'investments' | 'alerts' | 'anomalies' | 'rules' | 'tools' | 'users' | 'settings' | 'tags' | 'forecast' | 'health' | 'simulator' | 'loans' | 'bank' | 'diversification' | 'guide' | 'sharing';
 
 // Navigation à deux niveaux : 7 sections (barre latérale / barre du bas) et des
 // onglets à l'intérieur de chaque section. Une question par section (ADR 0006) :
@@ -44,6 +44,7 @@ export const navSections: NavSection[] = [
       { tab: 'categories', label: 'ui.tab.categories' },
       { tab: 'rules', label: 'ui.tab.rules' },
       { tab: 'tags', label: 'ui.tab.tags' },
+      { tab: 'sharing', label: 'ui.tab.sharing' },
     ],
   },
   {
@@ -91,7 +92,14 @@ export const navSections: NavSection[] = [
 ];
 
 /** Pages dont le contenu dépend du mois sélectionné (sélecteur affiché). */
-export const MONTH_TABS = new Set<Tab>(['dashboard', 'health', 'alerts', 'transactions', 'budgets', 'bills', 'assistant']);
+export const MONTH_TABS = new Set<Tab>(['dashboard', 'health', 'alerts', 'transactions', 'budgets', 'bills', 'assistant', 'sharing']);
+
+/** Barre du bas du téléphone : cinq sections nommées ; les autres dans « Plus ». */
+export const mainSections = navSections.filter((s) => s.id !== 'assistant' && s.id !== 'settings');
+export const moreSections = navSections.filter((s) => !mainSections.includes(s));
+
+/** Pages complétées par le pilotage (toujours APRÈS leur contenu). */
+export const PLANNING_PAGES = ['/dashboard', '/forecast', '/sharing', '/loans', '/anomalies'];
 
 export const navItems = navSections.flatMap((section) => section.tabs.map((t) => ({ ...t, section })));
 

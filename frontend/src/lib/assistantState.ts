@@ -24,7 +24,7 @@ export interface ChatMessage {
 export const WELCOME: ChatMessage = {
   id: 1,
   role: 'assistant',
-  content: 'Je peux analyser tes finances, rechercher des transactions, créer / modifier / supprimer (catégories, tags, objectifs, récurrents, budgets, règles, transactions). Toute écriture demande confirmation.',
+  content: 'Je peux analyser tes finances, rechercher des opérations, créer / modifier / supprimer (catégories, tags, objectifs, récurrents, budgets, règles, opérations). Toute écriture demande confirmation.',
 };
 
 export function initialAssistantMessages(): ChatMessage[] {

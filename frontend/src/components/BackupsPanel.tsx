@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Clock, DatabaseBackup, Download, Loader2, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Clock, DatabaseBackup, Download, Loader2, Plus, RotateCcw, Trash2, UserPlus } from 'lucide-react';
 import type { BackupImportSummary, BackupMeta } from '@suzanne/shared';
 import { api } from '../lib/api';
 import { saveBlob, summarizeBackupImport } from '../lib/download';
@@ -10,7 +10,7 @@ import { RowMenu } from './ui/RowMenu';
 import type { Run } from '../lib/run';
 import { useTranslation } from 'react-i18next';
 import { localeTag } from '../i18n';
-import { alertDialog } from './Dialogs';
+import { alertDialog, promptDialog } from './Dialogs';
 
 function humanSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} o`;
@@ -20,7 +20,7 @@ function humanSize(bytes: number): string {
 
 // Sauvegardes : snapshots JSON complets stockés en base, créés à la demande ou
 // automatiquement chaque jour (rotation côté serveur).
-export function BackupsPanel({ userId, run }: { userId: number; run: Run }) {
+export function BackupsPanel({ userId, run, runUsers }: { userId: number; run: Run; runUsers: Run }) {
   const { t } = useTranslation();
   const [items, setItems] = useState<BackupMeta[] | null>(null);
   const [version, setVersion] = useState(0);
@@ -49,6 +49,22 @@ export function BackupsPanel({ userId, run }: { userId: number; run: Run }) {
   };
   const restore = (b: BackupMeta) => {
     void run(() => api.restoreBackup(userId, b.id), (result) => `Sauvegarde restaurée. ${summarizeBackupImport(result as BackupImportSummary)}`);
+  };
+  // Repartir d'une sauvegarde sans toucher au profil actuel.
+  const restoreNew = async (b: BackupMeta) => {
+    const date = new Date(b.created_at).toLocaleDateString(localeTag());
+    const name = (await promptDialog(t('reglages.backups.restore_new_name'), { title: t('reglages.backups.restore_new'), defaultValue: t('reglages.backups.restored_name', { date }) }))?.trim();
+    if (!name) return;
+    void runUsers(async () => {
+      const payload: unknown = JSON.parse(await (await api.backupBlob(userId, b.id)).text());
+      const created = await api.createUser({ name });
+      try {
+        await api.importJson(created.id, payload);
+      } catch (e) {
+        await api.deleteUser(created.id).catch(() => undefined);
+        throw e;
+      }
+    }, t('reglages.backups.restore_new_done', { name }));
   };
   const remove = (b: BackupMeta) => {
     void run(() => api.deleteBackup(userId, b.id), 'Sauvegarde supprimée').then((ok) => { if (ok) setVersion((v) => v + 1); });
@@ -84,6 +100,7 @@ export function BackupsPanel({ userId, run }: { userId: number; run: Run }) {
                   <IconButton label={t('reglages.backups_panel.download')} tone="neutral" icon={<Download size={16} />} onClick={() => void download(b)} />
                   <RowMenu items={[
                     { label: 'Restaurer', icon: <RotateCcw />, confirm: 'Restaurer cette sauvegarde ? Rien n’est écrasé ni dupliqué : seules les données absentes sont recréées.', onSelect: () => restore(b) },
+                    { label: t('reglages.backups.restore_new'), icon: <UserPlus />, onSelect: () => void restoreNew(b) },
                     { label: 'Supprimer', icon: <Trash2 />, danger: true, confirm: 'Supprimer cette sauvegarde ?', onSelect: () => remove(b) },
                   ]} />
                 </td>

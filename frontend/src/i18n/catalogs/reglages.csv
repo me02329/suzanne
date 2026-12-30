@@ -105,7 +105,6 @@ reglages.tools.line,Ligne,Line
 reglages.tools.import_csv,Importer un CSV,Import a CSV
 reglages.tools.key_to_change,· touche pour changer,· key to change
 reglages.tools.account,Compte,Account
-reglages.tools.none,Aucun,None
 reglages.tools.date_format,Format de date,Date format
 reglages.tools.auto_detect,Détection auto,Auto-detect
 reglages.tools.yyyy_mm_dd,AAAA-MM-JJ,YYYY-MM-DD
@@ -162,8 +161,6 @@ reglages.tools.mapping_name_placeholder,"ex. nom de la banque","e.g. bank name"
 reglages.assistant.examples,Exemples,Examples
 reglages.assistant.new_conversation,Nouvelle conversation,New conversation
 reglages.assistant.new,Nouvelle,New
-reglages.assistant.set,Définis,Set
-reglages.assistant.on_server_or_in_preferences,côté serveur ou dans Préférences.,on the server or in Preferences.
 reglages.assistant.configure,Configurer la clé,Set up the key
 reglages.assistant.openai_billing,facturation OpenAI,OpenAI billing
 reglages.assistant.retry,Réessayer,Retry
@@ -182,27 +179,6 @@ reglages.tags.exclude_label,Hors budgets,Excluded from budgets
 reglages.tags.exclude_hint,Les opérations portant ce tag ne comptent pas dans les budgets (ex. frais pro remboursés).,Transactions with this tag don’t count towards budgets (e.g. reimbursed work expenses).
 reglages.tags.excluded_toast,« {{name}} » ne compte plus dans les budgets,“{{name}}” no longer counts towards budgets
 reglages.tags.included_toast,« {{name}} » compte de nouveau dans les budgets,“{{name}}” counts towards budgets again
-reglages.rules_tag.count_one,règle de tag,tag rule
-reglages.rules_tag.count_other,règles de tag,tag rules
-reglages.rules_tag.explain,Le mot-clé trouvé dans le libellé ajoute un tag (en plus de la catégorie). Plusieurs règles peuvent poser plusieurs tags.,A keyword found in the label adds a tag (on top of the category). Several rules can add several tags.
-reglages.rules_tag.apply,Appliquer aux opérations existantes,Apply to existing transactions
-reglages.rules_tag.applied_one,{{count}} opération taguée,{{count}} transaction tagged
-reglages.rules_tag.applied_other,{{count}} opérations taguées,{{count}} transactions tagged
-reglages.rules_tag.applied_none,Aucune opération à taguer,No transaction to tag
-reglages.rules_tag.new,Nouvelle règle de tag,New tag rule
-reglages.rules_tag.no_tag_yet,Crée d’abord un tag dans Réglages › Tags,Create a tag first in Settings › Tags
-reglages.rules_tag.empty,Aucune règle de tag. Ex. SNCF → Travail pour taguer tes trajets pro à l’import.,No tag rules. E.g. SNCF → Work to tag your work trips on import.
-reglages.rules_tag.keyword,Mot-clé,Keyword
-reglages.rules_tag.tag,Tag,Tag
-reglages.rules_tag.actions,Actions,Actions
-reglages.rules_tag.delete,Supprimer,Delete
-reglages.rules_tag.saved,Règle de tag enregistrée,Tag rule saved
-reglages.rules_tag.deleted,Règle de tag supprimée,Tag rule deleted
-reglages.rules_tag.then_add_tag,alors ajouter le tag,then add the tag
-reglages.rules_tag.choose_tag,Choisir un tag…,Choose a tag…
-reglages.rules_tag.form_note,"S’applique aux imports de relevés, et aux opérations existantes avec « Appliquer ». Les tags déjà posés ne sont jamais retirés.","Applies to statement imports, and to existing transactions with “Apply”. Tags already set are never removed."
-reglages.rules_tag.cancel,Annuler,Cancel
-reglages.rules_tag.save,Enregistrer,Save
 reglages.bank.account,Compte,Account
 reglages.bank.app_active,application active,application active
 reglages.bank.app_id,Application,Application
@@ -309,3 +285,11 @@ reglages.bank.res_pending_one,1 en attente,1 pending
 reglages.bank.res_pending_other,{{count}} en attente,{{count}} pending
 reglages.bank.res_none,rien de nouveau,nothing new
 reglages.bank.sync_from_set,Choisir la date de départ,Pick a start date
+reglages.bank.balance_missing,Solde non récupéré : il date de la synchronisation précédente.,Balance not retrieved: it dates from the previous sync.
+reglages.assistant.add_key,Ajoute une clé pour activer l’assistant.,Add a key to turn the assistant on.
+reglages.assistant.data_notice,"Ta question et les données utiles pour y répondre (comptes, montants, libellés) sont envoyées à ton fournisseur d’IA.","Your question and the data needed to answer it (accounts, amounts, labels) are sent to your AI provider."
+reglages.backups.restore_new,Restaurer dans un nouveau profil,Restore into a new profile
+reglages.backups.restore_new_name,Nom du nouveau profil,Name of the new profile
+reglages.backups.restore_new_done,Copie restaurée dans le profil « {{name}} ». Ouvre-le depuis Réglages › Profils.,Copy restored into profile “{{name}}”. Open it from Settings › Profiles.
+reglages.backups.restored_name,Copie du {{date}},Copy of {{date}}
+reglages.tools.choose_account,Choisir le compte…,Choose the account…

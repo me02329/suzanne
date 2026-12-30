@@ -59,7 +59,7 @@ export function Accounts({ userId, accounts, institutions, snapshots, institutio
         .filter((g) => g.accounts.length > 0)
         .sort((a, b) => a.title.localeCompare(b.title, 'fr'));
       const none = sorted.filter((a) => a.institution_id == null || !institutionById.has(a.institution_id));
-      if (none.length > 0) list.push({ key: 'none', title: 'Sans institution', accounts: none });
+      if (none.length > 0) list.push({ key: 'none', title: 'Sans établissement', accounts: none });
       return list;
     }
     return ORDERED_GROUPS

@@ -77,7 +77,7 @@ export function PeaView({ account, data, asOf, history }: { account: AccountWith
           <div className="kpi">
             <span>{perf.kind === 'xirr' ? t('patrimoine.pea.annualized_return') : t('patrimoine.pea.cumulative_performance')}</span>
             <strong className={perf.rate == null ? '' : perf.rate >= 0 ? 'income' : 'expense'}>{formatPct(perf.rate)}</strong>
-            <small className="num">{perf.gain >= 0 ? '+' : '−'}{fmt(Math.abs(perf.gain))}{perf.kind === 'cumulative' ? ` · ${t('patrimoine.pea.less_than_a_year')}` : ' · XIRR'}</small>
+            <small className="num">{perf.gain >= 0 ? '+' : '−'}{fmt(Math.abs(perf.gain))}{perf.kind === 'cumulative' ? ` · ${t('patrimoine.pea.less_than_a_year')}` : ''}</small>
           </div>
         ) : (
           <div className="kpi">
@@ -130,6 +130,7 @@ export function PeaView({ account, data, asOf, history }: { account: AccountWith
                 })}
               </tbody>
             </table>
+            <p className="acc-muted">{t('patrimoine.investments.legend')}</p>
           </div>
         )}
       </section>

@@ -322,14 +322,18 @@ export function Wealth({ userId, summary, accounts, reportCurrency, dataVersion,
                 />
               </>
             )}
-            <select value={wealthGranularity} onChange={(e) => setWealthGranularity(e.target.value)}>
-              <option value="day">{t('patrimoine.day')}</option>
-              <option value="week">{t('patrimoine.week')}</option>
-              <option value="month">{t('patrimoine.month')}</option>
-            </select>
             <select value={wealthViewMode} onChange={(e) => setWealthViewMode(e.target.value as 'group' | 'account')} aria-label={t('patrimoine.series_breakdown')}>
               <option value="account">{t('commun.by_account')}</option>
               <option value="group">{t('patrimoine.by_group')}</option>
+            </select>
+          </div>
+          <details className="wl-advanced">
+            <summary>{t('patrimoine.advanced')}</summary>
+            <div className="panel-toolbar wl-toolbar">
+            <select value={wealthGranularity} onChange={(e) => setWealthGranularity(e.target.value)} aria-label={t('patrimoine.granularity')}>
+              <option value="day">{t('patrimoine.day')}</option>
+              <option value="week">{t('patrimoine.week')}</option>
+              <option value="month">{t('patrimoine.month')}</option>
             </select>
             <select value={wealthChartMode} onChange={(e) => setWealthChartMode(e.target.value as 'area' | 'line')} aria-label={t('patrimoine.net_worth_chart_type')}>
               <option value="area">{t('patrimoine.areas')}</option>
@@ -340,7 +344,8 @@ export function Wealth({ userId, summary, accounts, reportCurrency, dataVersion,
               <option value="symlog">{t('patrimoine.pseudo_log')}</option>
               <option value="base100">{t('patrimoine.base_100')}</option>
             </select>
-          </div>
+            </div>
+          </details>
           {effectiveWealthScaleMode === 'symlog' && (
             <p className="panel-note">{t('patrimoine.pseudo_log_zero_and_negative')}</p>
           )}

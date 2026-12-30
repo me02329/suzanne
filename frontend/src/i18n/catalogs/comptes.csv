@@ -2,10 +2,10 @@ keys,fr,en
 comptes.account_form_modal.name,Nom,Name
 comptes.account_form_modal.type,Type,Type
 comptes.account_form_modal.currency,Devise,Currency
-comptes.account_form_modal.institution,Institution,Institution
+comptes.account_form_modal.institution,Établissement,Institution
 comptes.account_form_modal.none,Aucune,None
-comptes.account_form_modal.new_institution,+ Nouvelle institution…,+ New institution…
-comptes.account_form_modal.institution_name,Nom de l'institution,Institution name
+comptes.account_form_modal.new_institution,+ Nouvel établissement…,+ New institution…
+comptes.account_form_modal.institution_name,Nom de l'établissement,Institution name
 comptes.account_form_modal.bank_broker,"Banque, courtier…","Bank, broker…"
 comptes.account_form_modal.opening_balance,Solde initial,Opening balance
 comptes.account_form_modal.as,Au,As of
@@ -13,8 +13,8 @@ comptes.account_form_modal.tax_opening_date,Date fiscale d'ouverture,Tax opening
 comptes.account_form_modal.start_holding_period_5_years,"Point de départ de l'ancienneté (5 ans pour un PEA, 8 ans pour une assurance-vie). Vide : date du premier versement.","Start of the holding period (5 years for a PEA, 8 years for life insurance). Empty: date of the first deposit."
 comptes.account_form_modal.stock_orders_debit_credit_this,Les ordres de bourse débitent/créditent les espèces de ce compte,Stock orders debit/credit this account's cash
 comptes.account_form_modal.cancel,Annuler,Cancel
-comptes.account_form_modal.manage_institutions,Gérer les institutions (,Manage institutions (
-comptes.account_form_modal.no_institutions_pick_new_institution,Aucune institution. Choisis « Nouvelle institution » dans la liste pour en créer une.,No institutions. Pick “New institution” in the list to create one.
+comptes.account_form_modal.manage_institutions,Gérer les établissements (,Manage institutions (
+comptes.account_form_modal.no_institutions_pick_new_institution,Aucun établissement. Choisis « Nouvel établissement » dans la liste pour en créer un.,No institutions. Pick “New institution” in the list to create one.
 comptes.account_form_modal.new_name,Nouveau nom,New name
 comptes.account_form_modal.save,Enregistrer,Save
 comptes.account_form_modal.rename,Renommer,Rename
@@ -55,11 +55,11 @@ comptes.accounts.add_your_current_account_savings,"Ajoute ton compte courant, te
 comptes.accounts.group_accounts,Regrouper les comptes,Group accounts
 comptes.accounts.group_by,Regrouper par,Group by
 comptes.accounts.type,Type,Type
-comptes.accounts.institution,Institution,Institution
+comptes.accounts.institution,Établissement,Institution
 comptes.accounts.no_account,Hors compte,No account
 comptes.accounts.transaction,opération,transaction
 comptes.accounts.without_account_counted,"sans compte, comptée","without an account, counted"
-comptes.accounts.as_cash_assign_them_from,dans les liquidités. Affecte-les depuis Transactions.,as cash. Assign them from Transactions.
+comptes.accounts.as_cash_assign_them_from,dans les liquidités. Affecte-les depuis Opérations.,as cash. Assign them from Transactions.
 comptes.accounts.archived_accounts,Comptes archivés,Archived accounts
 comptes.accounts.recent_statements,Relevés récents,Recent statements
 comptes.accounts.delete_this_statement,Supprimer ce relevé,Delete this statement

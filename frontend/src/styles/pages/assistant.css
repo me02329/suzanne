@@ -83,6 +83,7 @@
 }
 .ai-composer textarea:focus { box-shadow: none; }
 .ai-send { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.ai-privacy { margin: 0; color: var(--muted); font-size: 12.5px; }
 .ai-hint { margin: -4px 0 0; color: var(--faint); font-size: 12px; text-align: center; }
 
 @media (max-width: 1023px) {

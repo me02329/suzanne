@@ -151,6 +151,7 @@
 .st-action-text small { color: var(--muted); font-size: 13px; }
 .st-action-chevron { color: var(--faint); }
 .st-tools-data .panel { min-width: 0; }
+.st-tools-data .st-name > span:last-child { white-space: normal; }
 
 .st-import-result { display: grid; gap: 8px; }
 .st-import-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

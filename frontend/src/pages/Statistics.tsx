@@ -14,10 +14,10 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { Account, StatisticsSummary, Transaction, Tag } from '@suzanne/shared';
+import { averageMonthlyExpenses, type Account, type StatisticsSummary, type Transaction, type Tag } from '@suzanne/shared';
 import { api } from '../lib/api';
 import { seriesColor, useChartTheme, useIsNarrow } from '../lib/chartTheme';
-import { formatMonth, money as moneyFmt, moneyCompact as moneyCompactFmt, truncate } from '../lib/format';
+import { currentMonthIso, formatMonth, money as moneyFmt, moneyCompact as moneyCompactFmt, truncate } from '../lib/format';
 import { timeAxisProps, timeTooltipLabel } from '../lib/timeAxis';
 import { usePersistedState } from '../lib/storage';
 import { CashflowTrends } from '../components/CashflowTrends';
@@ -97,9 +97,11 @@ export function Statistics({ userId, reportCurrency, accountById, tags = [] }: {
     yearly_cashflow: data.cashflow.yearly,
   } : null;
 
-  const totalDisplayed = excludeUncategorized ? (data?.total_categorized ?? 0) : (data?.total_expenses ?? 0);
+  // Le total et la moyenne couvrent TOUTES les dépenses, comme les autres
+  // écrans ; la case ne joue que sur la répartition par catégorie et marchand.
+  const totalDisplayed = data?.total_expenses ?? 0;
   const monthsCount = monthly.length;
-  const averagePerMonth = monthsCount > 0 ? totalDisplayed / monthsCount : 0;
+  const averagePerMonth = data ? averageMonthlyExpenses(data.monthly.map((m) => ({ month: m.month, expenses: m.amount })), currentMonthIso(), data.from, data.to) ?? 0 : 0;
 
   // Drill-down : un clic sur une catégorie ou un marchand ouvre un popover
   // listant les transactions correspondantes sur la plage affichée — les
@@ -217,7 +219,7 @@ export function Statistics({ userId, reportCurrency, accountById, tags = [] }: {
           </span>
           <strong className="pg-hero-value">{money(totalDisplayed)}</strong>
           <p className="pg-hero-sub">
-            <strong>{money(averagePerMonth)}</strong>  {t('analyses.statistics.per_month_on_average')}
+            {averagePerMonth > 0 && <><strong>{money(averagePerMonth)}</strong> {t('analyses.statistics.per_month_on_average')}</>}
             {data && excludeUncategorized && data.total_uncategorized > 0 && <> · {money(data.total_uncategorized)}  {t('analyses.statistics.uncategorised_excluded')}</>}
           </p>
         </div>

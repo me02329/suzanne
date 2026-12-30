@@ -1,108 +1,57 @@
-.pilot {
-  display: grid;
-  gap: 12px;
-  margin-bottom: 16px;
-  min-width: 0;
-  grid-template-columns: minmax(0, 1fr);
+/* Pilotage : encadrés ajoutés après le contenu d'une page. */
+.pilot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 16px; min-width: 0; }
+.pilot:first-child { margin-top: 0; }
+.pilot-card, .pilot-link {
+  min-width: 0; padding: 16px 20px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); overflow-wrap: anywhere;
 }
-.pilot-card,
-.pilot-link {
-  display: block;
-  min-width: 0;
-  padding: 16px 20px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow-wrap: anywhere;
+.pilot-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text); font-weight: 600; text-decoration: none; }
+.pilot-link:hover { border-color: var(--border-strong); }
+.pilot-card h2 { margin: 0; font-size: 1.16rem; }
+.pilot-card h3 { margin: 0; font-size: 0.95rem; }
+.pilot-card p, .pilot-card small, .pilot-form small { margin: 4px 0; color: var(--muted); line-height: 1.5; font-weight: 450; }
+.pilot-card small, .pilot-form small { display: block; margin: 0; }
+.pilot-card a:not(.primary) { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
+.pilot-card a:hover { text-decoration-color: currentColor; }
+.pilot-card summary, .pilot-options summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.pilot-options { padding: 0 4px; }
+.pilot-options summary { color: var(--muted); font-size: 0.875rem; }
+.pilot-count { color: var(--muted); font-weight: 500; }
+.pilot-group { padding: 14px 0 6px; }
+.pilot-group + .pilot-group { border-top: 1px solid var(--border); }
+.pilot-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; padding: 8px 0; }
+.pilot-line > span:first-child { flex: 1 1 220px; min-width: 0; }
+.pilot-line + .pilot-line { border-top: 1px solid var(--border); }
+.pilot-line h2, .pilot-line h3 { flex: 1 1 auto; }
+.pilot-line b, .pilot-figure { font-family: var(--num-font); font-variant-numeric: tabular-nums; font-weight: 600; }
+.pilot-line label { display: inline-flex; align-items: center; gap: 10px; }
+.pilot-sub { padding-left: 14px; border-left: 2px solid var(--border); }
+.pilot-actions { display: inline-flex; align-items: center; gap: 12px; }
+.pilot-figure { display: block; font-size: clamp(28px, 4vw, 36px); letter-spacing: -0.04em; line-height: 1.2; }
+.pilot-steps { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+.pilot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; margin: 10px 0; }
+.pilot-list { max-height: 16rem; overflow: auto; }
+.pilot-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.pilot-table th { position: sticky; top: 0; background: var(--surface); color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.pilot-table :is(th, td) { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.pilot-table :is(th, td):first-child { text-align: left; }
+.pilot-error { justify-content: space-between; align-items: center; margin-top: 16px; }
+
+.pilot input[type='checkbox'], .pilot-form input:is([type='checkbox'], [type='radio']) { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--text); }
+.pilot-form label.check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.pilot-picker { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.pilot-picker legend { padding: 0; margin-bottom: 6px; color: var(--muted); font-size: 12.5px; font-weight: 650; }
+.pilot-form .pilot-pick {
+  display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer;
 }
-.pilot-card h2 {
-  font-size: 1.16rem;
-  margin: 0;
-}
-.pilot-card p,
-.pilot-card small {
-  color: var(--muted);
-  line-height: 1.5;
-  margin: 6px 0;
-}
-.pilot-card small {
-  display: block;
-}
-.pilot-card summary,
-.pilot-options summary {
-  cursor: pointer;
-  font-weight: 600;
-  padding: 6px 0;
-}
-.pilot-options summary {
-  color: var(--muted);
-  font-size: 0.875rem;
-  text-align: right;
-}
-.pilot-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 14px;
-  padding: 8px 0;
-  overflow-wrap: anywhere;
-}
-.pilot-line + .pilot-line {
-  border-top: 1px solid var(--border);
-}
-.pilot-line b,
-.pilot-figure {
-  font-family: var(--num-font);
-  font-variant-numeric: tabular-nums;
-}
-.pilot-figure {
-  font-size: clamp(28px, 4vw, 36px);
-  letter-spacing: -0.04em;
-}
-.pilot-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
-  align-items: end;
-  gap: 12px;
-  margin: 14px 0;
-}
-.pilot-grid label {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-  font-size: 0.9rem;
-}
-.pilot-grid :is(input, textarea, select, button) {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-}
-.pilot-full {
-  grid-column: 1/-1;
-}
-.pilot-list {
-  max-height: 16rem;
-  overflow: auto;
-}
-.pilot-line input[type='checkbox'] {
-  width: 20px;
-  height: 20px;
-}
+.pilot-form .pilot-pick:has(input:checked) { border-color: var(--text); background: var(--surface-muted); }
+.pilot-pick > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pilot-pick b { font-family: var(--num-font); font-weight: 600; white-space: nowrap; }
+
 @media (max-width: 640px) {
-  .pilot-card {
-    padding: 12px 14px;
-  }
-  .pilot summary,
-  .pilot button,
-  .pilot-grid :is(input, textarea, select, button) {
-    min-height: 44px;
-  }
-  .pilot-grid :is(input, textarea, select) {
-    font-size: 16px;
-  }
-  .pilot summary {
-    line-height: 1.5;
-    padding-block: 10px;
-  }
+  .pilot-card, .pilot-link { padding: 14px; }
+  .pilot :is(summary, button, .pilot-link), .pilot-line a { min-height: 44px; }
+  .pilot summary { padding-block: 10px; line-height: 1.5; }
+  .pilot-line a { display: inline-flex; align-items: center; flex-wrap: wrap; }
 }

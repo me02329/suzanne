@@ -57,14 +57,31 @@ import { authHeaders, notifyUnauthorized } from './authToken.js';
 
 const API_BASE = '/api';
 
+/** Message quand le serveur ne donne pas le sien (proxy, coupure…). */
+function statusMessage(status: number): string {
+  if (status === 413) return 'Ce fichier est trop volumineux.';
+  if (status >= 500) return `Le serveur ne répond pas correctement (erreur ${status}). Réessaie dans un instant.`;
+  return `La demande a été refusée (erreur ${status}).`;
+}
+
+/** fetch, avec un message lisible quand le serveur est injoignable. */
+async function request(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') throw e;
+    throw new Error('Serveur injoignable. Vérifie ta connexion, puis réessaie.');
+  }
+}
+
 export async function http<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await request(`${API_BASE}${path}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...authHeaders(), ...(init?.headers ?? {}) },
   });
   if (!res.ok) {
     if (res.status === 401) notifyUnauthorized();
-    let message = `HTTP ${res.status}`;
+    let message = statusMessage(res.status);
     try {
       const data = await res.json() as { error?: string };
       if (data?.error) message = data.error;
@@ -77,10 +94,10 @@ export async function http<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 async function httpBlob(path: string, init?: RequestInit): Promise<Blob> {
-  const res = await fetch(`${API_BASE}${path}`, { ...init, headers: { ...authHeaders(), ...(init?.headers ?? {}) } });
+  const res = await request(`${API_BASE}${path}`, { ...init, headers: { ...authHeaders(), ...(init?.headers ?? {}) } });
   if (!res.ok) {
     if (res.status === 401) notifyUnauthorized();
-    let message = `HTTP ${res.status}`;
+    let message = statusMessage(res.status);
     try { const data = await res.json() as { error?: string }; if (data?.error) message = data.error; } catch { /* keep */ }
     throw new Error(message);
   }
@@ -162,7 +179,7 @@ export interface BankLink {
   account_id: number | null;
   sync_from: string | null;
   last_sync_at: string | null;
-  last_result: { imported: number; adopted: number; duplicates: number; pending: number; linked_transfers: number; balance: { amount: number; date: string; type: string } | null; from: string } | null;
+  last_result: { imported: number; adopted: number; duplicates: number; pending: number; linked_transfers: number; balance: { amount: number; date: string; type: string } | null; balance_error?: string | null; from: string } | null;
 }
 export interface BankConnection {
   id: number;
@@ -328,7 +345,7 @@ export const api = {
     http<{ deleted: boolean }>(`/users/${userId}/attachments/${id}`, { method: 'DELETE' }),
   // Binaire d'une pièce jointe : fetch authentifié -> object URL (à révoquer après usage).
   attachmentBlobUrl: async (userId: number, id: number): Promise<string> => {
-    const res = await fetch(`${API_BASE}/users/${userId}/attachments/${id}`, { headers: { ...authHeaders() } });
+    const res = await request(`${API_BASE}/users/${userId}/attachments/${id}`, { headers: { ...authHeaders() } });
     if (!res.ok) throw new Error(`Téléchargement impossible (${res.status})`);
     return URL.createObjectURL(await res.blob());
   },
@@ -412,7 +429,7 @@ export const api = {
     body: { message: string; month: string; currency: string; history?: AiChatHistoryMessage[] },
     signal?: AbortSignal,
   ): AsyncGenerator<AiStreamEvent> {
-    const res = await fetch(`${API_BASE}/users/${userId}/ai/chat/stream`, {
+    const res = await request(`${API_BASE}/users/${userId}/ai/chat/stream`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify(body),
@@ -420,7 +437,7 @@ export const api = {
     });
     if (!res.ok || !res.body) {
       if (res.status === 401) notifyUnauthorized();
-      let message = `HTTP ${res.status}`;
+      let message = statusMessage(res.status);
       try { const data = await res.json() as { error?: string }; if (data?.error) message = data.error; } catch { /* keep */ }
       throw new Error(message);
     }

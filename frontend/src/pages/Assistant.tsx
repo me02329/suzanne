@@ -23,8 +23,8 @@ const CAPABILITIES: Array<{
     title: 'Analyser & consulter',
     note: 'Exécuté immédiatement, en lecture seule.',
     items: [
-      'Comptes, soldes et snapshots',
-      'Transactions (recherche par mois, type, catégorie, tag, non-catégorisées…)',
+      'Comptes, soldes et relevés de solde',
+      'Opérations (recherche par mois, type, catégorie, tag, non-catégorisées…)',
       'Catégories, tags et règles d’auto-catégorisation',
       'Budgets mensuels',
       'Récurrents : prochaine échéance et coût mensuel équivalent',
@@ -36,14 +36,14 @@ const CAPABILITIES: Array<{
       'Quels sont mes abonnements et leur coût mensuel total ?',
       'Quelle est la prochaine échéance de mes récurrents ?',
       'Où en est mon objectif vacances ?',
-      'Montre mes transactions non catégorisées de ce mois.',
+      'Montre mes opérations non catégorisées de ce mois.',
     ],
   },
   {
     title: 'Créer & modifier',
     note: 'L’assistant prépare l’action ; rien n’est enregistré sans ton clic « Confirmer ».',
     items: [
-      'Transactions : créer, modifier, supprimer, catégoriser',
+      'Opérations : créer, modifier, supprimer, catégoriser',
       'Catégories, tags : créer, modifier, supprimer',
       'Objectifs : créer, modifier, supprimer, verser',
       'Récurrents : créer, modifier, supprimer',
@@ -52,7 +52,7 @@ const CAPABILITIES: Array<{
     ],
     examples: [
       'Crée une dépense de 12,50 € aujourd’hui pour le déjeuner.',
-      'Catégorise mes transactions Carrefour en Courses.',
+      'Catégorise mes opérations Carrefour en Courses.',
       'Crée un objectif d’épargne Vacances de 2000 €.',
       'Ajoute un budget de 300 € pour Restaurants ce mois-ci.',
     ],
@@ -225,7 +225,7 @@ export function Assistant({ userId, month, currency, run, messages, setMessages,
         if (r && typeof r.categorized === 'number') {
           return r.categorized > 0
             ? `${r.categorized} transaction${r.categorized > 1 ? 's' : ''} catégorisée${r.categorized > 1 ? 's' : ''} via ${r.rules_created} règle${(r.rules_created ?? 0) > 1 ? 's' : ''}`
-            : 'Règles créées — aucune transaction sans catégorie à classer';
+            : 'Règles créées — aucune opération sans catégorie à classer';
         }
         return 'Action IA appliquée';
       },
@@ -277,11 +277,13 @@ export function Assistant({ userId, month, currency, run, messages, setMessages,
         </div>
       </header>
 
+      <p className="ai-privacy">{t('reglages.assistant.data_notice')}</p>
+
       {health && !health.ok && (
         <div className={`ai-health ${healthTone}`} role="status">
           <AlertTriangle size={15} />
           <span>
-            {!health.configured && <>{t('reglages.assistant.set')} <code>AI_API_KEY</code>  {t('reglages.assistant.on_server_or_in_preferences')}</>}{/* i18n-ignore */}
+            {!health.configured && t('reglages.assistant.add_key')}
             {health.configured && health.error && (
               <>
                 {health.error.message} <em>({health.error.kind})</em>
@@ -290,7 +292,7 @@ export function Assistant({ userId, month, currency, run, messages, setMessages,
                 )}
               </>
             )}
-            <span className="ai-endpoint"> · {health.baseUrl}</span>
+            {health.configured && <span className="ai-endpoint"> · {health.baseUrl}</span>}
           </span>
           {/* Clé absente ou refusée : accès direct au réglage (Réglages › Préférences). */}
           {(!health.configured || health.error?.kind === 'auth' || health.error?.kind === 'model_unavailable') && (
@@ -451,7 +453,7 @@ function SafeMarkdown({ children }: { children: string }) {
 function toolLabel(name: string): string {
   const labels: Record<string, string> = {
     list_accounts: 'Lecture des comptes',
-    list_account_snapshots: 'Lecture des snapshots',
+    list_account_snapshots: 'Lecture des relevés de solde',
     list_categories: 'Lecture des catégories',
     list_tags: 'Lecture des tags',
     list_recurring: 'Lecture des récurrents',
@@ -459,7 +461,7 @@ function toolLabel(name: string): string {
     list_budgets: 'Lecture des budgets',
     list_rules: 'Lecture des règles',
     get_dashboard_summary: 'Résumé du dashboard',
-    search_transactions: 'Recherche de transactions',
+    search_transactions: 'Recherche d’opérations',
     propose_create_rules: 'Préparation des règles de catégorisation',
   };
   if (labels[name]) return labels[name]!;

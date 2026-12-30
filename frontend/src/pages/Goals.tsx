@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { ArrowLeftRight, Coins, HandCoins, History, Link2, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
-import type { Account, GoalContribution, SavingsGoal } from '@suzanne/shared';
+import type { Account, DashboardSummary, GoalContribution, SavingsGoal } from '@suzanne/shared';
 import { api } from '../lib/api';
 import { pickableAccounts } from '../lib/account';
 import { money, todayIso } from '../lib/format';
@@ -13,16 +13,20 @@ import '../styles/pages/accounts.css';
 import '../styles/pages/goals.css';
 import { useTranslation } from 'react-i18next';
 
-export function Goals({ userId, goals, accounts, accountById, run }: {
+/** `existing` : argent déjà sur le compte, affecté sans virement. */
+type Move = 'in' | 'out' | 'existing';
+
+export function Goals({ userId, goals, accounts, accountById, balances, run }: {
   userId: number;
   goals: SavingsGoal[];
   accounts: Account[];
   accountById: Map<number, Account>;
+  balances?: DashboardSummary['account_balances'];
   run: Run;
 }) {
   const { t } = useTranslation();
   const [form, setForm] = useState<SavingsGoal | 'new' | null>(null);
-  const [moving, setMoving] = useState<{ goal: SavingsGoal; kind: 'in' | 'out' } | null>(null);
+  const [moving, setMoving] = useState<{ goal: SavingsGoal; kind: Move; amount?: number } | null>(null);
   const [historyGoal, setHistoryGoal] = useState<number | null>(null);
 
   const saved = goals.reduce((s, g) => s + g.current_amount, 0);
@@ -62,6 +66,10 @@ export function Goals({ userId, goals, accounts, accountById, run }: {
           {goals.map((g) => {
             const pct = g.target_amount > 0 ? Math.min(100, (g.current_amount / g.target_amount) * 100) : 0;
             const account = g.account_id != null ? accountById.get(g.account_id) : null;
+            const held = balances?.find((b) => b.account_id === g.account_id);
+            // Solde du compte pas encore réservé par un objectif.
+            const free = held ? held.signed_balance - goals.filter((x) => x.account_id === g.account_id).reduce((s, x) => s + x.current_amount, 0) : 0;
+            const assignable = Math.min(free, g.target_amount);
             return (
               <article className="goal-card" key={g.id}>
                 <header className="goal-head">
@@ -83,6 +91,12 @@ export function Goals({ userId, goals, accounts, accountById, run }: {
                   <span>{account ? <><Link2 size={12} /> {account.name}</> : 'Compteur manuel'}</span>
                   <span>{g.deadline ? `Échéance ${formatDateFr(g.deadline)}` : 'Sans échéance'}</span>
                 </div>
+                {account && account.currency === 'EUR' && g.current_amount === 0 && assignable > 0 && (
+                  <div className="goal-hint">
+                    <p>{t('patrimoine.goals.has_balance', { name: account.name, amount: money(held!.signed_balance) })}</p>
+                    <button type="button" className="link-button" onClick={() => setMoving({ goal: g, kind: 'existing', amount: Math.round(assignable * 100) / 100 })}>{t('patrimoine.goals.use_balance')}</button>
+                  </div>
+                )}
                 <button type="button" className="secondary goal-cta" onClick={() => setMoving({ goal: g, kind: 'in' })}><Coins size={16} />  {t('patrimoine.goals.deposit')}</button>
               </article>
             );
@@ -91,7 +105,7 @@ export function Goals({ userId, goals, accounts, accountById, run }: {
       )}
 
       {form && <GoalFormModal userId={userId} goal={form === 'new' ? null : form} accounts={accounts} run={run} onClose={() => setForm(null)} />}
-      {moving && <MoveModal userId={userId} goal={moving.goal} kind={moving.kind} accounts={accounts} run={run} onClose={() => setMoving(null)} />}
+      {moving && <MoveModal userId={userId} goal={moving.goal} kind={moving.kind} preset={moving.amount} accounts={accounts} run={run} onClose={() => setMoving(null)} />}
       {historyGoal != null && goals.some((g) => g.id === historyGoal) && (
         <GoalHistoryModal userId={userId} goal={goals.find((g) => g.id === historyGoal)!} run={run} onClose={() => setHistoryGoal(null)} />
       )}
@@ -144,7 +158,7 @@ function GoalFormModal({ userId, goal, accounts, run, onClose }: { userId: numbe
   );
 }
 
-function MoveModal({ userId, goal, kind, accounts, run, onClose }: { userId: number; goal: SavingsGoal; kind: 'in' | 'out'; accounts: Account[]; run: Run; onClose: () => void }) {
+function MoveModal({ userId, goal, kind, preset, accounts, run, onClose }: { userId: number; goal: SavingsGoal; kind: Move; preset?: number; accounts: Account[]; run: Run; onClose: () => void }) {
   const { t } = useTranslation();
   const [error, setError] = useState<string | null>(null);
   const others = pickableAccounts(accounts).filter((a) => a.id !== goal.account_id);
@@ -158,18 +172,18 @@ function MoveModal({ userId, goal, kind, accounts, run, onClose }: { userId: num
     const description = String(data.get('description') || '') || null;
     const other = numberOrNull(data.get('other_account_id'));
     void run(
-      () => (kind === 'in'
+      () => (kind !== 'out'
         ? api.contributeGoal(userId, goal.id, { amount, date, source_account_id: other, description })
         : api.withdrawGoal(userId, goal.id, { amount, date, destination_account_id: other, description })),
-      kind === 'in' ? 'Versement enregistré' : 'Retrait enregistré',
+      kind === 'existing' ? t('patrimoine.goals.use_balance_done') : kind === 'in' ? 'Versement enregistré' : 'Retrait enregistré',
     ).then((ok) => { if (ok) onClose(); });
   };
   return (
-    <Modal title={`${kind === 'in' ? 'Verser sur' : 'Retirer de'} « ${goal.name} »`} onClose={onClose}>
+    <Modal title={`${kind === 'existing' ? 'Affecter à' : kind === 'in' ? 'Verser sur' : 'Retirer de'} « ${goal.name} »`} onClose={onClose}>
       <form className="form acc-form sheet-ok" onSubmit={submit}>
-        <label>{t('patrimoine.goals.amount')}<input name="amount" inputMode="decimal" autoComplete="off" required autoFocus placeholder="0,00" /></label>
+        <label>{t('patrimoine.goals.amount')}<input name="amount" inputMode="decimal" autoComplete="off" required autoFocus placeholder="0,00" defaultValue={preset != null ? String(preset).replace('.', ',') : undefined} /></label>
         <label>{t('patrimoine.goals.date')}<input name="date" type="date" defaultValue={todayIso()} required /></label>
-        {goal.account_id != null && (
+        {goal.account_id != null && kind !== 'existing' && (
           <label className="full">{kind === 'in' ? 'Depuis le compte' : 'Vers le compte'}
             <select name="other_account_id">
               <option value="">{t('patrimoine.goals.none_counter_only')}</option>
@@ -177,9 +191,9 @@ function MoveModal({ userId, goal, kind, accounts, run, onClose }: { userId: num
             </select>
           </label>
         )}
-        <label className="full">{t('patrimoine.goals.label')}<input name="description" placeholder={kind === 'in' ? 'Versement mensuel' : 'Achat prévu'} /></label>
+        <label className="full">{t('patrimoine.goals.label')}<input name="description" placeholder={kind === 'existing' ? 'Déjà épargné' : kind === 'in' ? 'Versement mensuel' : 'Achat prévu'} /></label>
         <p className="acc-muted full">
-          {goal.account_id != null
+          {kind === 'existing' ? t('patrimoine.goals.use_balance_note') : goal.account_id != null
             ? `Avec un compte choisi, un virement est créé ${kind === 'in' ? 'vers' : 'depuis'} le compte de l'objectif.`
             : 'Objectif sans compte : seul le compteur bouge.'}
           {kind === 'out' && ` Épargné : ${money(goal.current_amount)}.`}
@@ -187,7 +201,7 @@ function MoveModal({ userId, goal, kind, accounts, run, onClose }: { userId: num
         {error && <p className="acc-error full" role="alert">{error}</p>}
         <div className="acc-form-actions full">
           <button type="button" className="secondary" onClick={onClose}>{t('patrimoine.goals.cancel')}</button>
-          <button className="primary">{kind === 'in' ? 'Verser' : 'Retirer'}</button>
+          <button className="primary">{kind === 'existing' ? 'Affecter' : kind === 'in' ? 'Verser' : 'Retirer'}</button>
         </div>
       </form>
     </Modal>

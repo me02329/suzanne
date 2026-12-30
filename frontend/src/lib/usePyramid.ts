@@ -1,14 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { buildPyramid, type Account, type DashboardSummary, type HoldingsValuation, type Institution, type PyramidResult } from '@suzanne/shared';
+import { averageMonthlyExpenses, buildPyramid, type Account, type DashboardSummary, type HoldingsValuation, type Institution, type PyramidResult } from '@suzanne/shared';
 import { currentMonthIso } from './format';
 import { api } from './api';
-
-/** Dépenses mensuelles moyennes : les mois passés de la courbe sur 12 mois. */
-export function averageMonthlyExpenses(summary: DashboardSummary | null): number | null {
-  const current = currentMonthIso();
-  const months = (summary?.monthly_cashflow ?? []).filter((m) => m.month < current && m.expenses > 0);
-  return months.length > 0 ? months.reduce((s, m) => s + m.expenses, 0) / months.length : null;
-}
 
 /**
  * Pyramide de l'épargne à partir des soldes du tableau de bord et des
@@ -26,7 +19,7 @@ export function usePyramid(userId: number, accounts: Account[], institutions: In
     return () => { cancelled = true; };
   }, [userId, currency, summary]);
 
-  const monthlyExpenses = useMemo(() => averageMonthlyExpenses(summary), [summary]);
+  const monthlyExpenses = useMemo(() => averageMonthlyExpenses(summary?.monthly_cashflow ?? [], currentMonthIso()), [summary]);
 
   const pyramid: PyramidResult | null = useMemo(() => {
     if (!summary || !valuation) return null;

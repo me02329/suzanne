@@ -1,6 +1,7 @@
 /* Réglages → Banque : guide d'activation, connexions bancaires, comptes liés. */
 .bank-page .pg-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); min-width: 0; padding: 16px 18px; }
 .bank-page h2 { margin: 0 0 4px; font-size: 18px; }
+.bank-balance-error { color: var(--expense); font-size: 13px; }
 .bank-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .bank-row input[type="url"], .bank-row input[type="search"] { flex: 1 1 240px; min-width: 0; }
 .bank-alert { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; }

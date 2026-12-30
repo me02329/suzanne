@@ -66,14 +66,14 @@ describe('format helpers', () => {
 
     expect(txLabel({ ...baseTransaction, description: 'Carrefour' }, categories)).toBe('Carrefour');
     expect(txLabel(baseTransaction, categories)).toBe('Courses');
-    expect(txLabel({ ...baseTransaction, type: 'transfer', category_id: null }, categories)).toBe('Transfert');
-    expect(txLabel({ ...baseTransaction, category_id: null }, categories)).toBe('Transaction');
+    expect(txLabel({ ...baseTransaction, type: 'transfer', category_id: null }, categories)).toBe('Virement');
+    expect(txLabel({ ...baseTransaction, category_id: null }, categories)).toBe('Opération');
   });
 
   it('formats transaction and recurring labels', () => {
     expect(typeLabel('expense')).toBe('Dépense');
     expect(typeLabel('income')).toBe('Revenu');
-    expect(typeLabel('transfer')).toBe('Transfert');
+    expect(typeLabel('transfer')).toBe('Virement');
     expect(recurringFrequencyLabel('weekly', 1)).toBe('Chaque semaine');
     expect(recurringFrequencyLabel('monthly', 2)).toBe('Tous les 2 mois');
     expect(recurringFrequencyLabel('yearly', 3)).toBe('Tous les 3 ans');

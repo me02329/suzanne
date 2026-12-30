@@ -22,6 +22,7 @@ import { useBudgetStatus } from '../components/home/useBudgetStatus';
 import { TransactionList } from '../components/TransactionList';
 import '../styles/pages/plan.css';
 import '../styles/pages/home.css';
+import { FirstSteps } from '../components/home/FirstSteps';
 import { RoadmapCard } from '../components/home/RoadmapCard';
 
 const UPCOMING_DAYS = 14;
@@ -145,10 +146,14 @@ export function Dashboard({ summary, transactions, budgets, recurring, billsStat
   const topCategories = categoryRows.slice(0, 6);
   const maxCategory = topCategories[0]?.amount ?? 0;
   const otherCategories = categoryRows.slice(6).reduce((sum, row) => sum + row.amount, 0);
-  const topExpenses = transactions.filter((tx) => tx.type === 'expense' && !accountById.get(tx.account_id ?? -1)?.professional).sort((a, b) => b.amount - a.amount).slice(0, 5);
+  // `standard` : un achat de titres ou un ajustement n'est pas une dépense.
+  const topExpenses = transactions.filter((tx) => tx.kind === 'standard' && tx.type === 'expense' && !accountById.get(tx.account_id ?? -1)?.professional).sort((a, b) => b.amount - a.amount).slice(0, 5);
+
+  const empty = summary != null && netWorth === 0 && transactions.length === 0 && recurring.length === 0 && monthRows.every((r) => !r.income && !r.expenses);
 
   return (
     <section className="pg home">
+      {empty && <FirstSteps />}
       <div className="home-hero">
         <div className="home-hero-main">
           <span className="pg-kicker">{t('accueil.net_worth')}</span>

@@ -46,8 +46,8 @@ ui.month_picker.next_month,Mois suivant,Next month
 ui.month_picker.back_to_current_month,Revenir au mois courant,Back to current month
 ui.drilldown_popover.close,Fermer,Close
 ui.drilldown_popover.loading,Chargement…,Loading…
-ui.drilldown_popover.no_transactions_found_in_this,Aucune transaction trouvée sur cette plage.,No transactions found in this range.
-ui.drilldown_popover.transaction,transaction,transaction
+ui.drilldown_popover.no_transactions_found_in_this,Aucune opération trouvée sur cette plage.,No transactions found in this range.
+ui.drilldown_popover.transaction,opération,transaction
 ui.drilldown_popover.click_to_open_right_month,— clique pour ouvrir au bon mois.,— click to open the right month.
 ui.app.profile,Profil,Profile
 ui.app.currency,Devise,Currency
@@ -60,13 +60,13 @@ ui.app.new_transaction,Nouvelle opération,New transaction
 ui.app.keyboard_shortcuts,Raccourcis clavier,Keyboard shortcuts
 ui.app.overview,Vue générale,Overview
 ui.app.net_worth,Patrimoine,Net worth
-ui.app.transactions,Transactions,Transactions
+ui.app.transactions,Opérations,Transactions
 ui.app.statistics,Statistiques,Statistics
 ui.app.accounts,Comptes,Accounts
 ui.app.budgets,Budgets,Budgets
 ui.app.categories,Catégories,Categories
 ui.app.goals,Objectifs,Goals
-ui.app.new_transaction_2,Nouvelle transaction,New transaction
+ui.app.new_transaction_2,Nouvelle opération,New transaction
 ui.app.previous_next_month,Mois précédent / suivant,Previous / next month
 ui.app.this_help,Cette aide,This help
 ui.icon_picker.group_digital,Numérique,Digital
@@ -106,3 +106,19 @@ ui.tab.loans,Prêts,Loans
 ui.tab.diversification,Diversification,Diversification
 ui.tab.data,Données,Data
 ui.tab.guide,Guide,Guide
+ui.tab.sharing,Partage,Sharing
+ui.nav.more,Plus,More
+ui.app.page_help,Aide sur cette page,Help for this page
+ui.plan.ask,Que veux-tu prévoir ?,What do you want to plan?
+ui.plan.fixed,Un montant fixe qui revient,A fixed amount that comes back
+ui.plan.fixed_hint,"Loyer, abonnement, salaire : un récurrent","Rent, subscription, salary: a recurring item"
+ui.plan.bill,Une facture qui varie,A bill that varies
+ui.plan.bill_hint,"Électricité, eau, impôts : une facture attendue","Electricity, water, taxes: an expected bill"
+ui.plan.limit,Une limite à ne pas dépasser,A limit not to exceed
+ui.plan.limit_hint,"Courses, sorties : un budget par mois","Groceries, going out: a monthly budget"
+ui.plan.fund,Une grosse dépense à étaler,A big expense to spread out
+ui.plan.fund_hint,"Assurance, vacances, cadeaux : une provision","Insurance, holidays, gifts: a sinking fund"
+ui.plan.goal,Un projet à financer,A project to fund
+ui.plan.goal_hint,"Voyage, apport, travaux : un objectif","Trip, down payment, works: a goal"
+ui.plan.left,Ce qu’il va me rester,What I will have left
+ui.plan.left_hint,Jusqu’à la prochaine paie : les prévisions,Until next payday: the forecast

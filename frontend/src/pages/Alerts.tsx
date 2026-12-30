@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 
 const TYPE_LABEL: Record<AlertType, string> = {
   account_balance: 'Solde de compte',
-  transaction_amount: 'Montant de transaction',
+  transaction_amount: 'Montant d’opération',
   stale_snapshot: 'Relevé manquant',
   goal_behind: 'Objectif en retard',
 };
@@ -29,7 +29,7 @@ function describeAlert(alert: Alert, accountById: Map<number, Account>, goals: S
     case 'account_balance':
       return `${account?.name ?? 'Compte'} ${op} ${threshold}`;
     case 'transaction_amount':
-      return `Transaction ${op} ${threshold}${account ? ` sur ${account.name}` : ''}`;
+      return `Opération ${op} ${threshold}${account ? ` sur ${account.name}` : ''}`;
     case 'stale_snapshot':
       return `${account?.name ?? 'Tout compte'} sans relevé depuis ${alert.threshold ?? 30} j`;
     case 'goal_behind': {
@@ -58,6 +58,9 @@ export function Alerts({ userId, alerts, triggered, accounts, goals, accountById
   const { t } = useTranslation();
   const [creating, setCreating] = useState(false);
   const activeCount = alerts.filter((a) => a.active).length;
+  // Budgets et accès bancaires : Suzanne les surveille seule, sans réglage.
+  const mine = triggered.filter((x) => x.type !== 'budget' && x.type !== 'bank');
+  const automatic = triggered.filter((x) => x.type === 'budget' || x.type === 'bank');
 
   const remove = (a: Alert) => {
     void run(() => api.deleteAlert(userId, a.id), 'Alerte supprimée', {
@@ -77,8 +80,8 @@ export function Alerts({ userId, alerts, triggered, accounts, goals, accountById
       <div className="pg-toolbar">
         <p className="pg-note">
           {triggered.length > 0
-            ? <><strong className="home-count">{triggered.length}</strong>  {t('analyses.alerts.alert')}{triggered.length > 1 ? 's' : ''}  {t('analyses.alerts.triggered')}{triggered.length > 1 ? 's' : ''} · {activeCount}  {t('analyses.alerts.active')}{activeCount > 1 ? 's' : ''}  {t('analyses.alerts.of')} {alerts.length}</>
-            : alerts.length > 0 ? `Rien à signaler · ${activeCount} alerte${activeCount > 1 ? 's' : ''} active${activeCount > 1 ? 's' : ''}` : 'Aucune alerte configurée.'}
+            ? <><strong className="home-count">{triggered.length}</strong> {t('analyses.alerts.to_look_at', { count: triggered.length })}</>
+            : t('analyses.alerts.all_good')}
         </p>
         <div className="pg-toolbar-actions">
           <button type="button" className="primary accent" onClick={() => setCreating(true)}>
@@ -87,11 +90,11 @@ export function Alerts({ userId, alerts, triggered, accounts, goals, accountById
         </div>
       </div>
 
-      {triggered.length > 0 && (
-        <div className="pg-card">
-          <div className="pg-card-head"><h2>{t('analyses.alerts.triggered_2')}</h2></div>
+      {[{ title: t('analyses.alerts.automatic'), rows: automatic }, { title: t('analyses.alerts.triggered_2'), rows: mine }].map((group) => group.rows.length > 0 && (
+        <div className="pg-card" key={group.title}>
+          <div className="pg-card-head"><h2>{group.title}</h2></div>
           <ul className="home-alerts">
-            {triggered.map((t, i) => (
+            {group.rows.map((t, i) => (
               <li key={`${t.id}-${i}`} className={`home-alert ${t.severity}`}>
                 {t.severity === 'warning' ? <AlertTriangle size={17} /> : <Info size={17} />}
                 <span>{t.message}</span>
@@ -99,10 +102,10 @@ export function Alerts({ userId, alerts, triggered, accounts, goals, accountById
             ))}
           </ul>
         </div>
-      )}
+      ))}
 
       <div className="pg-card">
-        <div className="pg-card-head"><h2>{t('analyses.alerts.my_alerts')}</h2></div>
+        <div className="pg-card-head"><h2>{t('analyses.alerts.my_alerts')}{alerts.length > 0 && <span className="pg-card-meta"> · {t('analyses.alerts.active_of', { active: activeCount, total: alerts.length })}</span>}</h2></div>
         {alerts.length === 0 ? (
           <p className="pg-empty">
             <strong>{t('analyses.alerts.no_alerts')}</strong>

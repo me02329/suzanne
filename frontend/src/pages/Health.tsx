@@ -98,7 +98,7 @@ export function Health({ userId, summary, recurring, budgets, reportCurrency, ca
         <HealthCard
           label={t('analyses.health.fixed_charges')}
           value={pct(recurringLoad.share)}
-          sub={`${money(recurringLoad.monthlyFixed)}/mois de récurrents`}
+          sub={`${t('analyses.health.share_income', { value: pct(recurringLoad.share) })} · ${money(recurringLoad.monthlyFixed)}/mois`}
           rating={recurringLoad.rating}
           to="/recurring"
         />
@@ -123,7 +123,7 @@ export function Health({ userId, summary, recurring, budgets, reportCurrency, ca
                 <span className="variable" style={{ width: `${100 - fixedPct}%` }} />
               </div>
               <div className="health2-legend">
-                <div><span className="home-swatch fixed" />  {t('analyses.health.fixed')} <strong>{money(fixedVsVariable.fixed)}</strong> <span className="pg-note">{Math.round(fixedPct)} %</span></div>
+                <div><span className="home-swatch fixed" />  {t('analyses.health.fixed')} <strong>{money(fixedVsVariable.fixed)}</strong> <span className="pg-note">{t('analyses.health.share_expenses', { value: `${Math.round(fixedPct)} %` })}</span></div>
                 <div><span className="home-swatch variable" />  {t('analyses.health.variable')} <strong>{money(fixedVsVariable.variable)}</strong></div>
               </div>
               <p className="pg-note" style={{ marginTop: 12 }}>{t('analyses.health.on_average_monthly_spend')} {money(monthlyExpenseTotal)}{t('analyses.health.fixed_charges_come_from_active')}</p>
