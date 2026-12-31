@@ -86,3 +86,4 @@ accueil.budgets_left,Budgets du mois : il reste {{left}} sur {{limit}},This mont
 accueil.budgets_over,Budgets du mois : dépassés de {{over}},This month’s budgets: over by {{over}}
 accueil.can_spend,Ce que tu peux dépenser,What you can spend
 accueil.can_spend_none,Ajoute un compte courant pour le calculer.,Add a current account to work it out.
+accueil.vouchers_expire,{{name}} : {{amount}} à utiliser avant la fin du {{date}},{{name}}: {{amount}} to use by the end of {{date}}

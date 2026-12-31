@@ -38,7 +38,7 @@ Il n'y a **pas de page de connexion**. Si tu atteins l'application, tu peux cons
 
 | Terme | Ce que c'est | Où le gérer |
 |---|---|---|
-| **Compte** | Support où passent les flux : compte courant, livret, espèces, crédit, emprunt, etc. | *Comptes* |
+| **Compte** | Support où passent les flux : compte courant, livret, espèces, titres-restaurant, crédit, emprunt, etc. | *Comptes* |
 | **Opération** | Mouvement daté : dépense, revenu ou virement entre comptes. | *Journal* |
 | **Catégorie** | Poste de classement d'une dépense ou d'un revenu. | *Catégories* |
 | **Tag** | Étiquette libre, multi-valeurs, utile pour croiser les opérations sans changer la catégorie. | *Tags* |

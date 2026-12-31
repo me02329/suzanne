@@ -141,3 +141,11 @@ comptes.features.fees_year_hint,au niveau actuel du placement,at the current bal
 comptes.features.fees_horizon,Manque à gagner sur {{years}} ans,Shortfall over {{years}} years
 comptes.features.fees_horizon_hint,"à 7 % brut, sans versement : {{final}} au lieu de {{without}}","at 7% gross, no contributions: {{final}} instead of {{without}}"
 comptes.features.fees_compare,"Avec des frais de 0,2 % (ETF en PEA ou contrat en ligne), tu aurais environ {{saving}} de plus dans {{years}} ans.","With 0.2% fees (ETFs in a PEA or an online contract), you would have about {{saving}} more in {{years}} years."
+comptes.vouchers.title,Utiliser tes titres,Using your vouchers
+comptes.vouchers.today,Encore utilisable aujourd’hui,Still usable today
+comptes.vouchers.today_hint,"plafond de {{limit}} par jour, {{spent}} déjà dépensés","{{limit}} daily limit, {{spent}} already spent"
+comptes.vouchers.until,À utiliser avant la fin du {{date}},Use by the end of {{date}}
+comptes.vouchers.until_hint,titres de {{year}},{{year}} vouchers
+comptes.vouchers.note,"Du lundi au samedi, hors jours fériés, sauf si tu travailles ces jours-là. Estimation d’après tes opérations : l’application de ta carte fait foi.","Monday to Saturday, except public holidays, unless you work on those days. Estimated from your transactions: your card’s app is the reference."
+comptes.vouchers.rules,Règles officielles,Official rules
+comptes.account_form_modal.vouchers_hint,"Solde de départ : ce qu’il y avait sur la carte le jour où ton historique commence. Ce compte entre dans ton patrimoine, mais pas dans l’argent disponible.","Opening balance: what was on the card the day your history starts. This account counts in your net worth, but not as available money."

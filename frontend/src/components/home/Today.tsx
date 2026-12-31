@@ -2,7 +2,9 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, ArrowUp, CheckCircle2, Info, ListChecks } from 'lucide-react';
-import { disabled, insights, ofKind, type TriggeredAlert } from '@suzanne/shared';
+import { disabled, insights, mealVoucherStatus, ofKind, type TriggeredAlert } from '@suzanne/shared';
+import { money } from '../../lib/format';
+import { day } from '../planning/ui';
 import { Cash, Monthly, spendable } from '../planning/Cash';
 import type { usePlan } from '../planning/usePlan';
 import '../../styles/pages/planning.css';
@@ -21,6 +23,20 @@ const ALERT_PAGE: Record<TriggeredAlert['type'], string> = {
 const blockOrder = (plan: Plan): Block[] => {
   const saved = plan.ctx ? ofKind(plan.ctx.p, 'layout')[0]?.order ?? [] : [];
   return [...new Set([...saved, ...BLOCKS])].filter((key): key is Block => (BLOCKS as readonly string[]).includes(key));
+};
+/** Titres-restaurant de l'an passé, perdus après février. */
+const expiringVouchers = (plan: Plan) => {
+  if (!plan.ctx || Number(plan.ctx.today.slice(5, 7)) > 2) return [];
+  const { p, today } = plan.ctx;
+  return p.accounts.filter((a) => a.type === 'meal_voucher').flatMap((a) => {
+    const moves = p.history.flatMap((op) => {
+      if (op.account === a.id) return [{ date: op.date, amount: op.type === 'income' ? op.amount : -op.amount }];
+      return op.to === a.id ? [{ date: op.date, amount: op.amount }] : [];
+    });
+    return mealVoucherStatus(a.balance, moves, today).lots
+      .filter((lot) => lot.until.startsWith(today.slice(0, 4)))
+      .map((lot) => ({ ...lot, id: a.id, name: a.name, currency: a.currency }));
+  });
 };
 const isHidden = (plan: Plan, key: string) => plan.ctx != null && disabled(plan.ctx.p, key);
 
@@ -48,14 +64,14 @@ export function Today({ plan, upcoming, budgets, triggered, toSort, unassigned }
       </article>
     ),
     upcoming,
-    attention: <Attention suggestions={ctx ? ctx.p.pending.length + insights(ctx.p, ctx.today).length : 0} triggered={triggered} toSort={toSort} unassigned={unassigned} />,
+    attention: <Attention vouchers={expiringVouchers(plan)} suggestions={ctx ? ctx.p.pending.length + insights(ctx.p, ctx.today).length : 0} triggered={triggered} toSort={toSort} unassigned={unassigned} />,
   };
   const visible = blockOrder(plan).filter((key) => !isHidden(plan, key));
   if (!visible.length) return null;
   return <div className="pilot home-today">{visible.map((key) => <div key={key}>{blocks[key]}</div>)}</div>;
 }
 
-function Attention({ suggestions, triggered, toSort, unassigned }: { suggestions: number; triggered: TriggeredAlert[]; toSort: number; unassigned: number }) {
+function Attention({ vouchers, suggestions, triggered, toSort, unassigned }: { vouchers: ReturnType<typeof expiringVouchers>; suggestions: number; triggered: TriggeredAlert[]; toSort: number; unassigned: number }) {
   const { t } = useTranslation();
   const alerts = [...triggered].sort((a, b) => Number(b.severity === 'warning') - Number(a.severity === 'warning'));
   const more = alerts.length - SHOWN_ALERTS;
@@ -70,7 +86,7 @@ function Attention({ suggestions, triggered, toSort, unassigned }: { suggestions
         <h2>{t('accueil.attention')}</h2>
         <Link className="home-link" to="/alerts">{t('accueil.my_alerts')} <ArrowRight size={14} /></Link>
       </div>
-      {alerts.length + todo.length === 0 ? (
+      {alerts.length + vouchers.length + todo.length === 0 ? (
         <p className="pg-empty today-ok"><CheckCircle2 size={18} aria-hidden /> {t('accueil.nothing_to_do')}</p>
       ) : (
         <ul className="home-list">
@@ -82,6 +98,13 @@ function Attention({ suggestions, triggered, toSort, unassigned }: { suggestions
             </li>
           ))}
           {more > 0 && <li><Link className="home-item today-item" to="/alerts"><Info size={17} aria-hidden /><span>{t('accueil.more_alerts', { count: more })}</span></Link></li>}
+          {vouchers.map((v) => (
+            <li key={v.id}>
+              <Link className="home-item today-item" to={`/accounts/${v.id}`}>
+                <Info size={17} aria-hidden /><span>{t('accueil.vouchers_expire', { name: v.name, amount: money(v.amount, v.currency), date: day(v.until) })}</span>
+              </Link>
+            </li>
+          ))}
           {todo.map((label) => (
             <li key={label}><Link className="home-item today-item" to="/anomalies"><ListChecks size={17} aria-hidden /><span>{label}</span></Link></li>
           ))}

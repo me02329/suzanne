@@ -70,7 +70,7 @@ export interface PyramidResult {
 export const GUARANTEE = { deposits: 100_000, insurer: 70_000 };
 
 const SAFETY_TYPES = new Set<AccountType>(['checking', 'cash', 'savings', 'livret_a', 'ldds', 'lep']);
-const SECURE_TYPES = new Set<AccountType>(['pel', 'cel', 'receivable', 'other']);
+const SECURE_TYPES = new Set<AccountType>(['pel', 'cel', 'receivable', 'meal_voucher', 'other']);
 const DEBT_TYPES = new Set<AccountType>(['credit', 'loan']);
 
 function positionPlace(asset: AssetClass): { layer: PyramidLayer; bucket: AssetBucket } {

@@ -15,3 +15,4 @@ export * from './rebalance.js';
 export * from './wealthReturn.js';
 export * from './projection.js';
 export * from './averages.js';
+export * from './mealVoucher.js';

@@ -125,6 +125,27 @@ peut être archivé.
   dans [À vérifier](/anomalies).
 - Épargne programmée → [récurrent](/schedule) de type Virement vers le livret.
 
+### Carte titres-restaurant (Edenred, Swile, Pluxee…)
+
+1. Dans [Comptes](/accounts), ajoute un compte de type **Titres-restaurant**. Solde
+   de départ : ce qu'il y avait sur la carte le jour où ton historique commence.
+2. **Recharge** → un revenu sur ce compte, du montant total, dans une catégorie à
+   part (« Titres-restaurant »), pas dans « Salaire ». Ta part a déjà été retirée de
+   ton salaire net : rien n'est compté deux fois. Le montant change selon les jours
+   travaillés : saisis-le quand il arrive.
+3. **Achat** → une dépense sur ce compte, dans Courses ou Restaurants : tes budgets
+   la comptent.
+4. **Ticket de caisse payé avec deux cartes** → deux dépenses, une par compte.
+
+Ce compte est dans ton patrimoine, mais pas dans l'argent disponible : il ne paie ni
+loyer ni factures. Sa fiche montre ce que tu peux encore utiliser aujourd'hui (25 €
+par jour) et ce qui expire. Les titres d'une année servent jusqu'à la fin de février
+suivant ; l'accueil te le rappelle en janvier et en février.
+
+**Changement de carte** (MyEdenred vers Edenred+, par exemple) : un seul compte
+suffit. Si tu n'as que l'historique de la nouvelle, commence à sa première date. Le
+solde transféré de l'ancienne (« Solde MyEdenred ») se saisit comme une recharge.
+
 ### Un achat remboursé (retour, mutuelle, ami qui rembourse)
 
 Sur la rentrée : menu **⋯** › **Lier à des dépenses** (ou, sur la dépense :

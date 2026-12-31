@@ -41,6 +41,22 @@ describe('accounts', () => {
     expect(created).toMatchObject({ name: 'Livret', type: 'livret_a', user_id: userId });
   });
 
+  it('titres-restaurant : dans le patrimoine, dépenses comptées, et conservés dans une sauvegarde', async () => {
+    const userId = await createUser();
+    const card = (await api.post(`/api/users/${userId}/accounts`).send({ name: 'Carte resto', type: 'meal_voucher', initial_balance: 40, initial_balance_date: '2026-12-01' }).expect(201)).body.id as number;
+    for (const [type, amount] of [['income', 160], ['expense', 22.5]] as const) {
+      await api.post(`/api/users/${userId}/transactions`).send({ type, amount, date: '2026-12-10', account_id: card, description: 'Carte' }).expect(201);
+    }
+    const read = async (u: number) => (await api.get(`/api/users/${u}/dashboard?month=2026-12&currency=EUR`).expect(200)).body;
+    const before = await read(userId);
+    expect(before).toMatchObject({ income: 160, expenses: 22.5 });
+    expect(before.account_balances.find((a: { name: string }) => a.name === 'Carte resto')).toMatchObject({ signed_balance: 177.5, group: 'other', type_label: 'Titres-restaurant' });
+    const payload = (await api.get(`/api/users/${userId}/export.json`).expect(200)).body;
+    const target = await createUser('Copie');
+    await api.post(`/api/users/${target}/import.json`).send({ payload }).expect(200);
+    expect((await read(target)).balance).toBe(before.balance);
+  });
+
   it('never leaks another user\'s accounts', async () => {
     const alice = await createUser('Alice');
     const bob = await createUser('Bob');

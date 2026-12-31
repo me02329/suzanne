@@ -87,7 +87,7 @@ Interface en **français et en anglais**, pensée d'abord pour le mobile.
 - **Imports bancaires** : CSV configurable (profils de banque, export Boursorama reconnu), OFX, QIF. Doublons ignorés même après renommage (empreinte de la ligne de relevé), virements entre tes comptes reliés automatiquement, garde-fou contre une colonne « solde » prise pour un montant.
 - **Synchronisation bancaire DSP2** (optionnelle, via Enable Banking, lecture seule) : connexion depuis Réglages → Données, opérations et soldes récupérés automatiquement, opérations déjà importées reconnues sans doublon ; la fiche d'une opération affiche toutes les données de la banque (libellé complet, référence, contrepartie).
 - **Comptes professionnels** (société) : suivis à part, exclus des dépenses, revenus et du patrimoine personnels ; les apports et rémunérations restent visibles.
-- Chaque type de compte a sa fiche : plafond et versements (PEA, livrets), intérêts, **frais annuels** et leur coût sur 20 ans, enveloppe fiscale (assurance-vie, PER), **biens immobiliers** et objets de valeur estimés, rattachés à leur prêt.
+- Chaque type de compte a sa fiche : plafond et versements (PEA, livrets), intérêts, **frais annuels** et leur coût sur 20 ans, enveloppe fiscale (assurance-vie, PER), **titres-restaurant** (reste du jour, date limite), **biens immobiliers** et objets de valeur estimés, rattachés à leur prêt.
 
 **Planifier**
 - **Budget du mois** et « reste à vivre » par jour, **enveloppes** par catégorie avec report, plafonds suggérés d'après la médiane des 6 derniers mois, **provisions** pour lisser les grosses dépenses annuelles.

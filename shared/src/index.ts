@@ -33,6 +33,7 @@ export type AccountType =
   | 'receivable'
   | 'real_estate'
   | 'valuable'
+  | 'meal_voucher'
   | 'other';
 export type CategoryType = 'expense' | 'income';
 export type RecurringFrequency = 'weekly' | 'monthly' | 'yearly';
@@ -791,6 +792,8 @@ export const ACCOUNT_TYPES: ReadonlyArray<{ value: AccountType; label: string; g
   // Biens valorisés par estimation (chaque relevé = une estimation).
   { value: 'real_estate', label: 'Bien immobilier', group: 'property' },
   { value: 'valuable', label: 'Bien de valeur (véhicule, objet…)', group: 'property' },
+  // Titres-restaurant : hors « Liquidités », ils ne paient ni loyer ni factures.
+  { value: 'meal_voucher', label: 'Titres-restaurant', group: 'other' },
   { value: 'other', label: 'Autre', group: 'other' },
 ];
 
@@ -858,9 +861,11 @@ export interface AccountFeatures {
   valuation: boolean;
   /** Passif : le solde est une dette. */
   liability: boolean;
+  /** Titres-restaurant : plafond par jour et date limite d'utilisation. */
+  vouchers: boolean;
 }
 
-const NO_FEATURES: AccountFeatures = { holdings: false, wrapper: null, ceiling: null, interest: false, valuation: false, liability: false };
+const NO_FEATURES: AccountFeatures = { holdings: false, wrapper: null, ceiling: null, interest: false, valuation: false, liability: false, vouchers: false };
 const FEATURES: Partial<Record<AccountType, Partial<AccountFeatures>>> = {
   savings: { interest: true },
   livret_a: { interest: true },
@@ -877,6 +882,7 @@ const FEATURES: Partial<Record<AccountType, Partial<AccountFeatures>>> = {
   valuable: { valuation: true },
   credit: { liability: true },
   loan: { liability: true },
+  meal_voucher: { vouchers: true },
 };
 
 export function accountFeatures(type: AccountType | string): AccountFeatures {

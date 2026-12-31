@@ -37,6 +37,8 @@ enum AccountType {
   // Biens valorisés par estimation (relevés = estimations successives).
   real_estate
   valuable
+  // Titres-restaurant : actif, mais pas de l'argent disponible.
+  meal_voucher
   other
 }
 

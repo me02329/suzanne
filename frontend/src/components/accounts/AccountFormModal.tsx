@@ -102,6 +102,7 @@ export function AccountFormModal({ userId, account, accounts, institutions: give
         <label>{isProperty ? t('comptes.account_form_modal.purchase_date') : t('comptes.account_form_modal.as')}
           <input name="initial_balance_date" type="date" defaultValue={account?.initial_balance_date?.slice(0, 10) ?? todayIso()} required />
         </label>
+        {accountFeatures(type).vouchers && <small className="acc-hint full">{t('comptes.account_form_modal.vouchers_hint')}</small>}
         {hasFees && (
           <label className="full">{t('comptes.account_form_modal.annual_fees')}
             <input name="annual_fee_rate" inputMode="decimal" autoComplete="off" placeholder="0,6" defaultValue={(account as { annual_fee_rate?: number | null } | null | undefined)?.annual_fee_rate != null ? String((account as { annual_fee_rate: number }).annual_fee_rate).replace('.', ',') : ''} />

@@ -42,6 +42,7 @@ export const createAccountSchema = z.object({
     'receivable',
     'real_estate',
     'valuable',
+    'meal_voucher',
     'other',
   ]).default('checking'),
   currency: currencyCode.default('EUR'),
