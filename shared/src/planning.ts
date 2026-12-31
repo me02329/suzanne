@@ -20,7 +20,18 @@ export type PlanItem =
   | { kind: 'hidden'; key: string }
   | { kind: 'dismiss'; key: string }
   | { kind: 'closed'; month: string }
-  | { kind: 'layout'; order: string[] };
+  | { kind: 'layout'; order: string[] }
+  | { kind: 'show'; key: OptionalPage };
+/** Pages spécialisées : affichées si elles servent, ou si on les demande (`show`). */
+export const OPTIONAL_PAGES = ['investments', 'loans', 'sharing'] as const;
+export type OptionalPage = (typeof OPTIONAL_PAGES)[number];
+/** Ce que la navigation doit savoir du pilotage, sans relire les opérations. */
+export interface PageUse {
+  version: string;
+  shown: OptionalPage[];
+  /** Un partage de foyer est réglé, ou une dépense est partagée. */
+  sharing: boolean;
+}
 export type PlanKind<K extends PlanItem['kind']> = Extract<PlanItem, { kind: K }>;
 export interface Instalment {
   date: string;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
-import type { PlanData, PlanItem } from '@suzanne/shared';
+import type { PageUse, PlanData, PlanItem } from '@suzanne/shared';
 import { createApp } from '../app';
 import { prismaBase as db } from '../prisma';
 import { planKey } from '../lib/planning';
@@ -62,6 +62,7 @@ describe('restauration', () => {
       { kind: 'card', account: await uidOf('account', card.id), payer: main.uid, cutoff: 25, debit: 2 },
       { kind: 'cash', account: main.uid, reserve: 100, salary: await uidOf('recurringTransaction', salary.id), scenario: 'usual' },
       { kind: 'loan', recurring: await uidOf('recurringTransaction', monthly.id), account: await uidOf('account', loan.id), category, schedule: [{ date: '2027-01-05', principal: 90, interest: 10, insurance: 0 }] },
+      { kind: 'show', key: 'loans' },
     ];
     for (const item of items) await api.post(`/api/users/${u}/planning`).send({ version: (await plan(u)).version, item }).expect(200);
 
@@ -170,5 +171,18 @@ describe('références et saisies', () => {
     expect(rows.map((r) => r.description)).toEqual(['Achat en deux lignes', 'Pain  complet']);
     const { createHash } = await import('node:crypto');
     expect(rows[1]!.import_fingerprint).toBe(createHash('sha256').update(`${acc!.id}|csv:2026-12-02;-5,00;Pain complet#1`).digest('hex').slice(0, 40));
+  });
+
+  it('pages du menu : à la demande, ou dès qu’un foyer est réglé', async () => {
+    const u = await user('Menu');
+    const pages = async () => (await api.get(`/api/users/${u}/planning/pages`).expect(200)).body as PageUse;
+    const save = async (item: object, remove = false) => api.post(`/api/users/${u}/planning`).send({ version: (await pages()).version, item, remove });
+    expect(await pages()).toMatchObject({ shown: [], sharing: false });
+    expect((await save({ kind: 'show', key: 'loans' })).status).toBe(200);
+    expect((await save({ kind: 'household', first: 'Alex', second: 'Sam', percent: 50 })).status).toBe(200);
+    expect(await pages()).toMatchObject({ shown: ['loans'], sharing: true });
+    expect((await save({ kind: 'show', key: 'loans' }, true)).status).toBe(200);
+    expect(await pages()).toMatchObject({ shown: [], sharing: true });
+    expect((await save({ kind: 'show', key: 'dashboard' })).status).toBe(400);
   });
 });

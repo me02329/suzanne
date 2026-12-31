@@ -39,3 +39,19 @@ Les sections ont été réorganisées autour d'une question chacune, pour que ch
 Une fiche de compte reste dans Comptes même quand elle montre des analyses
 propres à ce compte (performance, heatmap d'un PEA) : Analyse agrège plusieurs
 comptes. Les URL ne changent pas (`/bank` mène à Données).
+
+## Révision — 31 décembre 2026 : n'afficher que les pages qui servent
+
+26 onglets étaient visibles en permanence, même sans placement ni prêt. Première
+étape de l'issue n° 4 :
+
+- Placements, Prêts et Partage ne sont dans le menu que si le profil s'en sert
+  (`frontend/src/lib/features.ts`), si on l'a demandé, ou tant que la page est ouverte.
+  Dans le doute (état non lu), tout reste affiché.
+- Rien ne disparaît en silence : « Autres fonctions » à côté des onglets, page
+  Réglages › Fonctions, et recherche des pages par nom ou mot courant
+  (`frontend/src/lib/pages.ts`). Les URL ne changent pas.
+- Le choix « Afficher » est un réglage de pilotage du profil (`kind: 'show'`, ADR 0014) :
+  il suit le profil d'un appareil à l'autre et dans les sauvegardes.
+- Pas de mode simple / expert : on ne saurait pas dans lequel se trouve ce qu'on
+  cherche, et il y aurait deux interfaces à entretenir.

@@ -242,6 +242,9 @@ s'affichent sur la page [Alertes](/alerts).
 
 ## Quand quelque chose ne colle pas
 
+- **Je ne trouve pas une page** (Prêts, Placements, Partage…) → ces trois-là
+  n'apparaissent dans le menu que si tu t'en sers. Tape son nom dans la recherche,
+  ou affiche-la depuis [Fonctions](/features), qui liste toutes les pages.
 - **Le solde ne correspond pas à la banque** → saisis un **relevé** (solde à une
   date) sur le compte : le rapprochement montre l'écart et les opérations
   non pointées. Sur un compte synchronisé, le relevé est automatique.

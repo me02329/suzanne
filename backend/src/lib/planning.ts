@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
-import { cents, itemKey, type PlanItem } from '@suzanne/shared';
+import { cents, itemKey, OPTIONAL_PAGES, type PlanItem } from '@suzanne/shared';
 import { dateString, monthString } from './validation.js';
 import { HttpError } from '../middleware/errors.js';
 
@@ -52,6 +52,7 @@ export const planItem = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('dismiss'), key }),
   z.object({ kind: z.literal('closed'), month: monthString }),
   z.object({ kind: z.literal('layout'), order: z.array(key).max(20) }),
+  z.object({ kind: z.literal('show'), key: z.enum(OPTIONAL_PAGES) }),
 ]);
 export const planSchema = z.array(planItem).max(5000);
 export const planKey = (id: number) => 'planning.' + id;

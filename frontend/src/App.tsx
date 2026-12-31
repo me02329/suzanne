@@ -15,6 +15,7 @@ import {
   type DashboardSummary,
   type Holding,
   type Institution,
+  type PageUse,
   type RecurringTransaction,
   type SavingsGoal,
   type Tag,
@@ -26,6 +27,7 @@ import { api } from './lib/api';
 import { currentMonthIso } from './lib/format';
 import { MONTH_TABS, navItems, navSections, normalizeTab, pathForTab, sectionForTab, tabFromPath, tabLabel, type Tab, PLANNING_PAGES, mainSections, moreSections } from './lib/nav';
 import { guidePath } from './lib/guide';
+import { hiddenPages, visibleTabs } from './lib/features';
 import { MoreMenu, PlanChooser } from './components/NavMenus';
 import type { Run } from './lib/run';
 import { usePersistedState } from './lib/storage';
@@ -60,6 +62,7 @@ const Guide = lazy(() => import('./pages/Guide').then((m) => ({ default: m.Guide
 const Accounts = lazy(() => import('./pages/Accounts').then((m) => ({ default: m.Accounts })));
 const AccountDetail = lazy(() => import('./pages/AccountDetail').then((m) => ({ default: m.AccountDetail })));
 const Categories = lazy(() => import('./pages/Categories').then((m) => ({ default: m.Categories })));
+const Features = lazy(() => import('./pages/Features').then((m) => ({ default: m.Features })));
 const Bills = lazy(() => import('./pages/Bills').then((m) => ({ default: m.Bills })));
 const Budgets = lazy(() => import('./pages/Budgets').then((m) => ({ default: m.Budgets })));
 const Recurring = lazy(() => import('./pages/Recurring').then((m) => ({ default: m.Recurring })));
@@ -117,6 +120,8 @@ export default function App() {
   const [rules, setRules] = useState<CategoryRule[]>([]);
   const [goals, setGoals] = useState<SavingsGoal[]>([]);
   const [holdings, setHoldings] = useState<Holding[]>([]);
+  // null (pas encore lu, ou illisible) : toutes les pages restent affichées.
+  const [pageUse, setPageUse] = useState<PageUse | null>(null);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [triggeredAlerts, setTriggeredAlerts] = useState<TriggeredAlert[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
@@ -199,7 +204,7 @@ export default function App() {
     const { userId } = ctxRef.current;
     if (!userId) return;
     const version = ++staticVersion.current;
-    const [unassignedTxs, accs, insts, cats, recs, rls, gls, hlds, alrts, snaps, tgs] = await Promise.all([
+    const [unassignedTxs, accs, insts, cats, recs, rls, gls, hlds, alrts, snaps, tgs, use] = await Promise.all([
       api.transactions(userId, undefined, 'unassigned_account'),
       api.accounts(userId),
       api.institutions(userId),
@@ -211,6 +216,7 @@ export default function App() {
       api.alerts(userId),
       api.snapshots(userId),
       api.tags(userId),
+      api.pageUse(userId).catch(() => null),
     ]);
     if (version !== staticVersion.current) return;
     setUnassignedTransactions(unassignedTxs);
@@ -224,6 +230,7 @@ export default function App() {
     setAlerts(alrts);
     setSnapshots(snaps);
     setTags(tgs);
+    setPageUse(use);
     setDataVersion((v) => v + 1);
   };
 
@@ -389,6 +396,8 @@ export default function App() {
   };
 
   const section = sectionForTab(tab);
+  const hidden = hiddenPages({ use: pageUse, accounts, holdings });
+  const tabs = visibleTabs(section, hidden, tab);
   useEffect(() => {
     const active = subnavRef.current?.querySelector<HTMLElement>('.subnav-tab.active');
     active?.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -413,8 +422,8 @@ export default function App() {
       const here = navSections.findIndex((s) => s.id === section.id);
       return navSections[here + step]?.tabs[0]?.tab;
     }
-    const index = section.tabs.findIndex((item) => item.tab === tab);
-    return index < 0 ? undefined : section.tabs[index + step]?.tab;
+    const index = tabs.findIndex((item) => item.tab === tab);
+    return index < 0 ? undefined : tabs[index + step]?.tab;
   };
   const goNeighbour = (direction: 'next' | 'prev', zone: SwipeZone) => {
     const next = neighbourTab(direction, zone);
@@ -498,9 +507,9 @@ export default function App() {
             {loading && <span className="spinner" aria-label={t('ui.app.loading')} />}
           </div>
         </header>
-        {section.tabs.length > 1 && (
+        {(tabs.length > 1 || tabs.length < section.tabs.length) && (
           <nav className="subnav" aria-label={t(section.label)} ref={subnavRef}>
-            {section.tabs.map((item) => (
+            {tabs.map((item) => (
               <button
                 key={item.tab}
                 type="button"
@@ -511,6 +520,7 @@ export default function App() {
                 {t(item.label)}
               </button>
             ))}
+            {tabs.length < section.tabs.length && <Link className="subnav-more" to="/features">{t('ui.nav.other_features')}</Link>}
           </nav>
         )}
 
@@ -604,6 +614,7 @@ export default function App() {
           <Route path="/users" element={<UsersPage users={users} currentUserId={userId} run={runUsers} onOpen={setUserId} />} />
           <Route path="/simulator" element={userId ? <Simulator userId={userId} accounts={accounts} institutions={institutions} summary={summary} reportCurrency={reportCurrency} /> : null} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/features" element={userId ? <Features userId={userId} use={pageUse} accounts={accounts} holdings={holdings} run={run} /> : null} />
           <Route path="/guide" element={<Guide />} />
           <Route path="*" element={<Navigate to={pathForTab(normalizeTab(lastTab))} replace />} />
         </Routes>

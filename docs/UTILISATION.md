@@ -238,9 +238,12 @@ La recherche globale permet de retrouver rapidement :
 - une opération ;
 - un compte ;
 - une catégorie ;
-- un objectif.
+- un objectif ;
+- une page de l'app, par son nom ou par un mot courant : « emprunt », « exporter », « abonnement »…
 
 Cliquer sur un résultat t'amène dans l'onglet concerné.
+
+**Placements**, **Prêts** et **Partage** n'apparaissent dans le menu que s'ils servent : un compte de placement ou une position, un emprunt ou un prêt accordé, un partage réglé. Pour en afficher un avant, ouvre **Réglages › Fonctions** (ou « Autres fonctions », à droite des onglets), qui liste aussi toutes les pages et leur rôle. La recherche et les anciens liens les ouvrent dans tous les cas.
 
 L'**assistant IA** est optionnel. Il peut analyser les données, chercher des opérations et proposer certaines actions. Les écritures ne sont pas appliquées directement : l'interface demande toujours une confirmation.
 

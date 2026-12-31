@@ -1,0 +1,20 @@
+/* Réglages › Fonctions : pages à afficher, puis plan de l'app. */
+.fn-layout { display: grid; gap: 18px; min-width: 0; max-width: 1080px; }
+.fn-layout h2 { margin: 0 0 6px; }
+.fn-note { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.fn-list { list-style: none; margin: 0; padding: 0; }
+.fn-list li + li { border-top: 1px solid var(--border); }
+.fn-page { display: grid; align-content: center; gap: 2px; min-width: 0; min-height: 52px; padding: 8px 0; color: var(--text); text-decoration: none; }
+.fn-page:hover strong { text-decoration: underline; }
+.fn-page small { color: var(--muted); font-size: 13.5px; }
+.fn-optional { display: flex; align-items: center; justify-content: space-between; gap: 4px 20px; }
+.fn-state { display: flex; flex: 0 0 auto; align-items: center; gap: 14px; color: var(--muted); font-size: 13.5px; }
+.fn-sections { columns: 2; column-gap: 36px; }
+.fn-sections > section { break-inside: avoid; padding: 10px 0 14px; }
+.fn-sections h3 { margin: 0 0 2px; font-size: 16px; }
+
+@media (max-width: 720px) {
+  .fn-sections { columns: 1; }
+  .fn-optional { display: block; }
+  .fn-state { justify-content: space-between; min-height: 44px; padding-bottom: 8px; }
+}

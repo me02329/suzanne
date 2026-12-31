@@ -1,7 +1,7 @@
 import { history as adoptions } from '../lib/automationHistory.js';
 import { Router } from 'express';
 import { z } from 'zod';
-import { cents, itemKey, shiftMonth, type PlanData, type Operation } from '@suzanne/shared';
+import { cents, itemKey, shiftMonth, type PageUse, type PlanData, type Operation } from '@suzanne/shared';
 import { prisma, prismaBase } from '../prisma.js';
 import { asyncHandler, HttpError } from '../middleware/errors.js';
 import { dateString, idParam } from '../lib/validation.js';
@@ -39,6 +39,20 @@ planningRouter.post(
       { isolationLevel: 'Serializable' },
     );
     res.json(result);
+  }),
+);
+
+// Lu à chaque chargement de l'app : les réglages seuls, sans les opérations.
+planningRouter.get(
+  path + '/pages',
+  asyncHandler(async (req, res) => {
+    const { items, version } = await readPlan(prismaBase, idParam.parse(req.params.user_id));
+    const use: PageUse = {
+      version,
+      shown: items.flatMap((i) => (i.kind === 'show' ? [i.key] : [])),
+      sharing: items.some((i) => i.kind === 'household' || i.kind === 'share'),
+    };
+    res.json(use);
   }),
 );
 

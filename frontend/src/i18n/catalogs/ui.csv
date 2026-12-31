@@ -35,7 +35,7 @@ ui.limit_picker.number_rows_shown,Nombre de lignes affichées,Number of rows sho
 ui.tag_picker.no_tags,Aucun tag,No tags
 ui.tag_picker.add_tag,+ Ajouter un tag…,+ Add a tag…
 ui.search_box.search,Rechercher,Search
-ui.search_box.search_transaction_category_account,"Rechercher une opération, une catégorie, un compte","Search a transaction, a category, an account"
+ui.search_box.search_transaction_category_account,"Rechercher une opération, une catégorie, un compte ou une page","Search a transaction, a category, an account or a page"
 ui.search_box.clear_search,Effacer la recherche,Clear search
 ui.search_box.no_results,Aucun résultat.,No results.
 ui.month_picker.displayed_month,Mois affiché,Displayed month
@@ -122,3 +122,74 @@ ui.plan.goal,Un projet à financer,A project to fund
 ui.plan.goal_hint,"Voyage, apport, travaux : un objectif","Trip, down payment, works: a goal"
 ui.plan.left,Ce qu’il va me rester,What I will have left
 ui.plan.left_hint,Jusqu’à la prochaine paie : les prévisions,Until next payday: the forecast
+ui.tab.features,Fonctions,Features
+ui.nav.other_features,Autres fonctions,Other features
+ui.search_box.pages,Pages,Pages
+ui.search_box.data,Tes données,Your data
+ui.page.dashboard,"Ton mois en un coup d’œil : patrimoine, budget, échéances","Your month at a glance: net worth, budget, due dates"
+ui.words.dashboard,accueil resume tableau de bord,home summary dashboard
+ui.page.alerts,Être prévenu d’un solde trop bas ou d’une grosse dépense,Get warned about a low balance or a large expense
+ui.words.alerts,alerte prevenir notification seuil solde bas,alert warn notification threshold low balance
+ui.page.transactions,"Toutes tes opérations : ajouter, chercher, corriger","All your transactions: add, search, fix"
+ui.words.transactions,operation transaction depense revenu virement ajouter saisir remboursement pointage corbeille recu,operation expense income transfer add enter refund reconcile trash receipt
+ui.page.anomalies,"Opérations à classer, doublons, virements à relier, avances","Items to sort, duplicates, transfers to link, advances"
+ui.words.anomalies,verifier classer doublon anomalie suggestion avance relier,check sort duplicate anomaly suggestion advance link
+ui.page.categories,Les postes de tes dépenses et revenus,The headings for your expenses and income
+ui.words.categories,categorie poste icone fusionner,category heading icon merge
+ui.page.rules,Classer automatiquement d’après le libellé,Sort automatically based on the label
+ui.words.rules,regle automatique automatiser classement mot,rule automatic automate sorting keyword
+ui.page.tags,"Des étiquettes libres : voyage, travaux…","Free labels: travel, renovation…"
+ui.words.tags,tag etiquette label,label sticker
+ui.page.sharing,"Dépenses communes : qui a payé, qui doit combien","Shared expenses: who paid, who owes what"
+ui.words.sharing,partage partager foyer couple colocation commun commune,share household couple flatmate common split
+ui.page.accounts,"Tes comptes, leurs soldes et leurs relevés","Your accounts, balances and statements"
+ui.words.accounts,compte solde releve banque livret rapprochement carte immobilier bien,account balance statement bank savings reconciliation card property
+ui.page.investments,"PEA, compte-titres, assurance-vie, crypto : positions et ordres","PEA, brokerage, life insurance, crypto: holdings and orders"
+ui.words.investments,placement investissement bourse action titre etf pea crypto assurance vie ordre dividende,investment stock share security etf pea crypto life insurance order dividend holding
+ui.page.loans,"Crédit, prêt entre proches, argent prêté : le reste dû","Bank loan, loan between friends, money lent: what is left"
+ui.words.loans,pret emprunt credit dette mensualite amortissement preter,loan borrow credit debt mortgage instalment amortisation lend
+ui.page.budgets,"Limites du mois, par catégorie, et grosses dépenses à étaler","Monthly limits by category, and big expenses to spread out"
+ui.words.budgets,budget limite plafond enveloppe provision reste a vivre,limit cap envelope sinking fund left to spend
+ui.page.recurring,"Ce qui revient à montant fixe : loyer, salaire, abonnements","What comes back at a fixed amount: rent, salary, subscriptions"
+ui.words.recurring,recurrent abonnement echeance mensuel fixe regulier,recurring subscription due monthly fixed regular
+ui.page.bills,"Ce qui revient à montant variable : électricité, impôts","What comes back at a variable amount: electricity, taxes"
+ui.words.bills,facture echeance attendue variable,bill invoice due expected variable
+ui.page.forecast,Ce qu’il te restera dans les prochains mois,What you will have left in the coming months
+ui.words.forecast,prevision prevoir futur projection tresorerie differe,forecast predict future projection cash flow deferred
+ui.page.goals,Mettre de côté pour un projet,Put money aside for a project
+ui.words.goals,objectif projet epargne epargner cible,goal project saving save target
+ui.page.simulator,Combien vaudra ton épargne dans 10 ou 20 ans,What your savings could be worth in 10 or 20 years
+ui.words.simulator,simulateur simulation simuler interet compose retraite,simulator simulation interest compound retirement
+ui.page.statistics,"Où part ton argent, par catégorie et par marchand","Where your money goes, by category and merchant"
+ui.words.statistics,statistique analyse graphique marchand moyenne,statistic analysis chart merchant average
+ui.page.wealth,"Tout ce que tu possèdes, moins ce que tu dois",Everything you own minus what you owe
+ui.words.wealth,patrimoine valeur nette rendement performance,net worth wealth return performance
+ui.page.diversification,"Comment ton épargne est répartie, et où verser ensuite","How your savings are spread, and where to add next"
+ui.words.diversification,diversification repartition allocation risque reequilibrage pyramide,diversification breakdown allocation risk rebalance pyramid
+ui.page.health,"Taux d’épargne, charges fixes, fonds d’urgence","Savings rate, fixed costs, emergency fund"
+ui.words.health,sante epargne taux charge urgence precaution,health saving rate cost emergency
+ui.page.assistant,Poser une question sur tes comptes à une IA,Ask an AI a question about your accounts
+ui.words.assistant,assistant ia ai question chat,ai question chat
+ui.page.tools,"Importer un relevé, connecter ta banque, exporter, sauvegarder","Import a statement, connect your bank, export, back up"
+ui.words.tools,donnee import importer export exporter sauvegarde sauvegarder restaurer csv ofx qif synchronisation connecter banque,data import export backup restore csv ofx qif sync connect bank
+ui.page.users,"Ajouter, copier ou déplacer un profil","Add, copy or move a profile"
+ui.words.users,profil utilisateur personne telephone,profile user person phone
+ui.page.settings,"Langue, devise, thème, clé de l’assistant","Language, currency, theme, assistant key"
+ui.words.settings,preference reglage langue devise theme sombre cle,preference setting language currency theme dark key
+ui.page.features,"Toutes les pages, et celles que tu peux afficher","All pages, and those you can show"
+ui.words.features,fonction fonctionnalite page masquer afficher menu,feature function page hide show menu
+ui.page.guide,Quel outil pour quelle situation,Which tool for which situation
+ui.words.guide,guide aide mode emploi manuel comment,help manual how
+ui.features.optional,À afficher si tu en as besoin,Show these if you need them
+ui.features.optional_hint,Ces pages apparaissent d’elles-mêmes dès qu’elles contiennent quelque chose.,These pages appear on their own as soon as they contain something.
+ui.features.all,Toutes les pages,All pages
+ui.features.used,Dans le menu : tu t’en sers,In the menu: you use it
+ui.features.shown,"Dans le menu, à ta demande","In the menu, at your request"
+ui.features.hidden,Pas dans le menu,Not in the menu
+ui.features.unknown,État indisponible : tout reste affiché. Recharge la page.,Status unavailable: everything stays visible. Reload the page.
+ui.features.show,Afficher,Show
+ui.features.hide,Masquer,Hide
+ui.features.show_page,Afficher « {{page}} » dans le menu,Show “{{page}}” in the menu
+ui.features.hide_page,Masquer « {{page}} » du menu,Hide “{{page}}” from the menu
+ui.features.shown_done,« {{page}} » est dans le menu,“{{page}}” is in the menu
+ui.features.hidden_done,« {{page}} » n’est plus dans le menu,“{{page}}” is no longer in the menu

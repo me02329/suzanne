@@ -26,6 +26,8 @@ import type {
   AnomalyReport,
   Attachment,
   AuditLogEntry,
+  PageUse,
+  PlanItem,
   BackupImportSummary,
   BackupMeta,
   CreateAlertBody,
@@ -349,6 +351,9 @@ export const api = {
     if (!res.ok) throw new Error(`Téléchargement impossible (${res.status})`);
     return URL.createObjectURL(await res.blob());
   },
+  pageUse: (userId: number) => http<PageUse>(`/users/${userId}/planning/pages`),
+  savePlanItem: (userId: number, item: PlanItem, version: string, remove = false) =>
+    http<{ version: string }>(`/users/${userId}/planning`, { method: 'POST', body: JSON.stringify({ item, version, remove }) }),
   alerts: (userId: number) => http<Alert[]>(`/users/${userId}/alerts`),
   triggeredAlerts: (userId: number, currency: string, month: string) =>
     http<TriggeredAlert[]>(`/users/${userId}/alerts/triggered?currency=${currency}&month=${month}`),
