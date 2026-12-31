@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { itemKey, type PlanData, type PlanItem } from '@suzanne/shared';
-import { http } from '../../lib/api';
+import { ApiError, http } from '../../lib/api';
 import type { Run } from '../../lib/run';
 import { todayIso } from '../../lib/format';
 
@@ -19,14 +19,15 @@ export function usePlan(userId: number, run: Run, version: number) {
   const { t } = useTranslation();
   const [p, set] = useState<PlanData>();
   const [error, setError] = useState('');
+  const [outdated, setOutdated] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const today = todayIso();
   const path = `/users/${userId}/planning`;
   useEffect(() => {
     let live = true;
     http<PlanData>(`${path}?today=${today}`)
-      .then((value) => { if (live) { set(value); setError(''); } })
-      .catch((e: Error) => { if (live) setError(e.message); });
+      .then((value) => { if (live) { set(value); setError(''); setOutdated(false); } })
+      .catch((e: Error) => { if (live) { setError(e.message); setOutdated(e instanceof ApiError && e.unknownRoute); } });
     return () => { live = false; };
   }, [version, path, today, attempt]);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
@@ -52,5 +53,5 @@ export function usePlan(userId: number, run: Run, version: number) {
       },
     );
   };
-  return { ctx: p ? { p, userId, today, save, run } satisfies Context : null, error, retry };
+  return { ctx: p ? { p, userId, today, save, run } satisfies Context : null, error, outdated, retry };
 }

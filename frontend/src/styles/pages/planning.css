@@ -35,7 +35,13 @@
 .pilot-table th { position: sticky; top: 0; background: var(--surface); color: var(--muted); font-size: 12.5px; font-weight: 600; }
 .pilot-table :is(th, td) { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
 .pilot-table :is(th, td):first-child { text-align: left; }
-.pilot-error { justify-content: space-between; align-items: center; margin-top: 16px; }
+.pilot-problem {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+  margin-top: 16px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface);
+}
+.pilot-problem p { flex: 1 1 240px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.pilot-problem strong { color: var(--text); }
+.pilot-card .pilot-problem { margin: 0; padding: 0; border: 0; background: none; }
 
 .pilot input[type='checkbox'], .pilot-form input:is([type='checkbox'], [type='radio']) { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--text); }
 .pilot-form label.check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }

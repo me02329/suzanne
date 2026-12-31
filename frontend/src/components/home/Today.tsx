@@ -6,6 +6,7 @@ import { disabled, insights, mealVoucherStatus, ofKind, type TriggeredAlert } fr
 import { money } from '../../lib/format';
 import { day } from '../planning/ui';
 import { Cash, Monthly, spendable } from '../planning/Cash';
+import { PlanProblem } from '../planning/PlanProblem';
 import type { usePlan } from '../planning/usePlan';
 import '../../styles/pages/planning.css';
 
@@ -51,14 +52,14 @@ export function Today({ plan, upcoming, budgets, triggered, toSort, unassigned }
   unassigned: number;
 }) {
   const { t } = useTranslation();
-  const { ctx, error, retry } = plan;
+  const { ctx, error } = plan;
   const left = budgets && <p className="today-budgets"><Link to="/budgets">{budgets}</Link></p>;
   const blocks: Record<Block, ReactNode> = {
     cash: ctx && spendable(ctx.p).length > 0 ? <Cash {...ctx} compact>{left}</Cash> : (
       <article className="pilot-card">
         <div className="pilot-line"><h2>{t('accueil.can_spend')}</h2></div>
         {error
-          ? <p role="alert">{error} <button type="button" className="link-button" onClick={retry}>{t('pilotage.retry')}</button></p>
+          ? <PlanProblem what={t('pilotage.what_forecast')} plan={plan} />
           : <p>{ctx ? t('accueil.can_spend_none') : t('accueil.loading')}</p>}
         {left}
       </article>

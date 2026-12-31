@@ -4,20 +4,21 @@ import { Cash, Cards } from './Cash';
 import { Review, Advances } from './Review';
 import { Schedule } from './Schedule';
 import { Household } from './Household';
+import { PlanProblem } from './PlanProblem';
 import { usePlan } from './usePlan';
 import '../../styles/pages/plan.css';
 import '../../styles/pages/planning.css';
 
 export function Planning({ userId, page, run, version, month }: { userId: number; page: string; run: Run; version: number; month: string }) {
   const { t } = useTranslation();
-  const { ctx, error, retry } = usePlan(userId, run, version);
-  if (error)
-    return (
-      <div className="pg-alert pilot-error" role="alert">
-        <span>{error}</span>
-        <button type="button" className="secondary" onClick={retry}>{t('pilotage.retry')}</button>
-      </div>
-    );
+  const plan = usePlan(userId, run, version);
+  const { ctx, error } = plan;
+  if (error) {
+    const what: Record<string, string> = {
+      '/forecast': t('pilotage.what_forecast'), '/anomalies': t('pilotage.what_review'), '/loans': t('pilotage.what_loans'), '/sharing': t('pilotage.what_sharing'),
+    };
+    return <PlanProblem what={what[page] ?? t('pilotage.what_forecast')} plan={plan} />;
+  }
   if (!ctx) return null;
   return (
     <section className="pilot">

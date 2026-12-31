@@ -273,6 +273,9 @@ s'affichent sur l'accueil, dans **À regarder**. **Mes alertes** y ouvre la page
 - **Je ne trouve pas une page** (Prêts, Placements, Partage…) → ces trois-là
   n'apparaissent dans le menu que si tu t'en sers. Tape son nom dans la recherche,
   ou affiche-la depuis [Fonctions](/features), qui liste toutes les pages.
+- **« Ton serveur Suzanne est plus ancien que l'app »** → l'app du téléphone a été
+  mise à jour avant le serveur. Mets le serveur à jour : le bloc manquant revient,
+  le reste marche en attendant.
 - **Le solde ne correspond pas à la banque** → saisis un **relevé** (solde à une
   date) sur le compte : le rapprochement montre l'écart et les opérations
   non pointées. Sur un compte synchronisé, le relevé est automatique.

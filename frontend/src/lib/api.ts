@@ -66,6 +66,16 @@ function statusMessage(status: number): string {
   return `La demande a été refusée (erreur ${status}).`;
 }
 
+/** Réponses d'un serveur Suzanne (récent, ancien) à une adresse qu'il ne connaît pas. */
+const UNKNOWN_ROUTE = new Set(['Adresse inconnue.', 'Not found']);
+
+/** Refus du serveur. */
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) { super(message); }
+  /** L'app du téléphone peut être plus récente que le serveur : il ignore alors cette adresse. */
+  get unknownRoute(): boolean { return this.status === 404 && UNKNOWN_ROUTE.has(this.message); }
+}
+
 /** fetch, avec un message lisible quand le serveur est injoignable. */
 async function request(url: string, init?: RequestInit): Promise<Response> {
   try {
@@ -90,7 +100,7 @@ export async function http<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* keep default */
     }
-    throw new Error(message);
+    throw new ApiError(message, res.status);
   }
   return await res.json() as T;
 }
