@@ -8,6 +8,8 @@
     <color name="border">#CBC2AD</color>
     <color name="accent">#C9EF4D</color>
     <color name="expense">#C0422C</color>
+    <!-- Fond de l'icône : le même en clair et en sombre. -->
+    <color name="logo_background">#17150F</color>
 
     <style name="Theme.Suzanne" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/paper</item>

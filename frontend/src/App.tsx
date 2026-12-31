@@ -468,7 +468,7 @@ export default function App() {
       />
       <aside className="rail" aria-label={t('ui.app.main_navigation')}>
         <div className="rail-brand">
-          <span className="rail-mark" aria-hidden><SuzanneMark size={24} /></span>
+          <span className="rail-mark" aria-hidden><SuzanneMark size={40} /></span>
           <span className="rail-name">Suzanne</span>{/* i18n-ignore : nom de l'application */}
         </div>
         <nav className="rail-nav">

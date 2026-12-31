@@ -23,7 +23,7 @@ export function BankHandoff() {
   const hereUrl = `${window.location.pathname}?${query}&here=1`;
   return (
     <main className="bank-handoff">
-      <SuzanneMark />
+      <SuzanneMark size={72} />
       <h1>{t('reglages.bank.handoff_title')}</h1>
       <p>{t('reglages.bank.handoff_text')}</p>
       <a className="primary accent bank-handoff-app" href={appUrl}>{t('reglages.bank.handoff_open_app')}</a>
