@@ -65,7 +65,7 @@ analyses.forecast.liquid_balance_in,Solde liquide dans,Liquid balance in
 analyses.forecast.today,Aujourd’hui,Today
 analyses.forecast.net_flow,· flux net,· net flow
 analyses.forecast.projection_horizon,Horizon de projection,Projection horizon
-analyses.forecast.recurring,Récurrents,Recurring
+analyses.forecast.recurring,Échéances,Due items
 analyses.forecast.low_point,"Au plus bas, tous comptes","Lowest, all accounts"
 analyses.forecast.inflows,Entrées,Inflows
 analyses.forecast.outflows,Sorties,Outflows

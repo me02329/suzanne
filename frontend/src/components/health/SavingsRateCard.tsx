@@ -109,7 +109,7 @@ export function SavingsRateCard({ userId, summary, accounts, currency }: {
           <Lightbulb size={17} />
           <span>
             {t('analyses.savings.pyf_no', { count: pyf.count, amount: money(Math.round(avgIncome * 0.1 / 10) * 10) })}{' '}
-            <Link to="/recurring">{t('analyses.savings.pyf_action')}</Link>
+            <Link to="/schedule#fixed">{t('analyses.savings.pyf_action')}</Link>
           </span>
         </p>
       ))}

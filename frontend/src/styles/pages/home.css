@@ -66,6 +66,17 @@ a.home-item:hover, button.home-item:hover { background: var(--surface-muted); bo
 .home-foot { margin: 0; padding: 4px 20px 16px; color: var(--muted); font-size: 13px; }
 .home-foot strong { color: var(--text); font-family: var(--num-font); font-weight: 600; }
 
+/* ---- Aujourd'hui : trois blocs, l'essentiel d'abord ----------------------- */
+.home-today { margin-top: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; }
+.home-today > div { display: grid; min-width: 0; }
+.home-today .pg-card-head h2, .home-today .pilot-card h2 { font-size: 18px; }
+.today-budgets { padding-top: 10px; border-top: 1px solid var(--border); }
+.today-item { grid-template-columns: auto minmax(0, 1fr); font-size: 14px; }
+.today-item svg { color: var(--muted); }
+.today-item.warning svg { color: var(--expense); }
+.today-ok { display: flex; align-items: center; gap: 10px; }
+.today-ok svg { color: var(--income); }
+
 /* ---- Alertes -------------------------------------------------------------- */
 .home-count { font-family: var(--num-font); color: var(--expense); }
 .home-alerts { list-style: none; margin: 0; padding: 0 16px 16px; display: grid; gap: 8px; }

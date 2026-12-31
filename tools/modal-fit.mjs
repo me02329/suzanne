@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 
 const BASE = process.env.BASE ?? 'http://localhost:5174';
 const width = Number(process.argv[2] ?? 360);
-const PAGES = ['dashboard', 'transactions', 'accounts', 'investments', 'loans', 'budgets', 'recurring', 'bills', 'goals', 'alerts',
+const PAGES = ['dashboard', 'transactions', 'accounts', 'investments', 'loans', 'budgets', 'schedule', 'goals', 'alerts',
   'categories', 'rules', 'tags', 'tools', 'users', 'settings'];
 // Boutons qui ouvrent une fenêtre (libellés FR de l'app).
 const OPENERS = /^(\+ ?)?(Nouveau|Nouvelle|Ajouter|Importer|Créer|Saisir|Enregistrer un remboursement|Rattacher une opération|Connecter|Exporter)/i;

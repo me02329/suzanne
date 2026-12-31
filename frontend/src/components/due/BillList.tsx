@@ -1,17 +1,16 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { Link2, Pencil, Plus, Power, Search, Trash2, X } from 'lucide-react';
+import { Link2, Pencil, Power, Search, Trash2, X } from 'lucide-react';
 import type { Account, Bill, BillStatusEntry, BillsStatusSummary, Category, CreateBillBody, Transaction } from '@suzanne/shared';
-import { api } from '../lib/api';
-import { pickableAccounts } from '../lib/account';
-import { formatMonthLong, money } from '../lib/format';
-import { numberOrNull } from '../lib/forms';
-import { Modal } from '../components/Modal';
-import { RowMenu } from '../components/ui/RowMenu';
-import { amountInputValue, positiveAmount } from '../components/home/amount';
-import type { Run } from '../lib/run';
-import '../styles/pages/plan.css';
+import { api } from '../../lib/api';
+import { pickableAccounts } from '../../lib/account';
+import { formatMonthLong, money } from '../../lib/format';
+import { numberOrNull } from '../../lib/forms';
+import { Modal } from '../Modal';
+import { RowMenu } from '../ui/RowMenu';
+import { amountInputValue, positiveAmount } from '../home/amount';
+import type { Run } from '../../lib/run';
 import { useTranslation } from 'react-i18next';
-import i18n from '../i18n';
+import i18n from '../../i18n';
 
 // jj/mm/aaaa à partir d'une date ISO (sans passer par Date : pas de décalage de fuseau).
 const dayLabel = (iso: string | null | undefined, withYear = false) => {
@@ -49,7 +48,8 @@ function statusTag(entry: BillStatusEntry): { label: string; tone: string } {
 
 const STATUS_ORDER: Record<string, number> = { late: 0, pending: 1, paid_out_of_range: 2, paid: 3, not_due: 4 };
 
-export function Bills({ userId, month, billsStatus, accounts, categories, accountById, run }: {
+/** Échéances à montant variable : payées ou non, pour le mois affiché. */
+export function BillList({ userId, month, billsStatus, accounts, categories, accountById, run, adding, onAdded }: {
   userId: number;
   month: string;
   billsStatus: BillsStatusSummary | null;
@@ -57,9 +57,11 @@ export function Bills({ userId, month, billsStatus, accounts, categories, accoun
   categories: Category[];
   accountById: Map<number, Account>;
   run: Run;
+  adding: boolean;
+  onAdded: () => void;
 }) {
   const { t } = useTranslation();
-  const [form, setForm] = useState<'new' | Bill | null>(null);
+  const [editing, setEditing] = useState<Bill | null>(null);
   const [linking, setLinking] = useState<BillStatusEntry | null>(null);
   const entries = [...(billsStatus?.bills ?? [])].sort((a, b) =>
     Number(!a.bill.active) - Number(!b.bill.active)
@@ -97,44 +99,22 @@ export function Bills({ userId, month, billsStatus, accounts, categories, accoun
   const remaining = entries.filter((e) => e.due && e.paid_amount === 0).reduce((sum, e) => sum + (e.bill.amount_min + e.bill.amount_max) / 2, 0);
 
   return (
-    <section className="pg bills-page">
-      <div className="pg-hero">
-        <div>
-          <span className="pg-kicker">{t('budgets.bills.bills')} {formatMonthLong(month)}</span>
-          {due > 0 ? (
-            <>
-              <strong className="pg-hero-value">{paid} <small>/ {due}  {t('budgets.bills.paid')}{due > 1 ? 's' : ''}</small></strong>
-              <p className="pg-hero-sub">
-                
-                {t('budgets.bills.paid_2')} <strong>{money(billsStatus?.paid_total ?? 0)}</strong>{' '}
-                {remaining > 0 ? t('budgets.bills.still_to_pay', { amount: money(remaining) }) : t('budgets.bills.all_paid')}
-              </p>
-            </>
-          ) : (
-            <p className="pg-hero-sub">{t('budgets.bills.no_bills_expected_this_month')}</p>
-          )}
-        </div>
-        <div className="pg-toolbar-actions">
-          <button type="button" className="primary accent" onClick={() => setForm('new')}>
-            <Plus size={16} />  {t('budgets.bills.new_bill')}
-          </button>
-        </div>
-        {due > 0 && (
-          <div className="pg-hero-meter">
-            <div className="meter big"><span style={{ width: `${Math.min(100, (paid / due) * 100)}%` }} /></div>
+    <>
+      <span id="variable" className="due-anchor" />
+      {entries.length > 0 && (
+        <div className="pg-card">
+          <div className="pg-card-head"><h2>{t('budgets.schedule.variable', { month: formatMonthLong(month) })}</h2></div>
+          <div className="pg-card-body due-summary">
+            {due > 0 ? (
+              <>
+                <p className="pg-note">
+                  <strong>{t('budgets.schedule.paid_of', { paid, count: due })}</strong> · {money(billsStatus?.paid_total ?? 0)}{' '}
+                  {remaining > 0 ? t('budgets.bills.still_to_pay', { amount: money(remaining) }) : t('budgets.bills.all_paid')}
+                </p>
+                <div className="meter"><span style={{ width: `${Math.min(100, (paid / due) * 100)}%` }} /></div>
+              </>
+            ) : <p className="pg-note">{t('budgets.bills.no_bills_expected_this_month')}</p>}
           </div>
-        )}
-      </div>
-
-      <div className="pg-card">
-        <div className="pg-card-head"><h2>{t('budgets.bills.schedule')}</h2></div>
-        {entries.length === 0 ? (
-          <p className="pg-empty">
-            <strong>{t('budgets.bills.no_bills_expected')}</strong>
-            
-            {t('budgets.bills.add_your_variable_bills_electricity')}
-          </p>
-        ) : (
           <ul className="lrows">
             {entries.map((entry) => {
               const bill = entry.bill;
@@ -168,7 +148,7 @@ export function Bills({ userId, month, billsStatus, accounts, categories, accoun
                         <Link2 size={17} />
                       </button>
                     )}
-                    <button type="button" className="icon-button neutral" title={t('budgets.bills.edit')} aria-label={`Modifier ${bill.name}`} onClick={() => setForm(bill)}>
+                    <button type="button" className="icon-button neutral" title={t('budgets.bills.edit')} aria-label={`Modifier ${bill.name}`} onClick={() => setEditing(bill)}>
                       <Pencil size={17} />
                     </button>
                     <RowMenu
@@ -189,18 +169,18 @@ export function Bills({ userId, month, billsStatus, accounts, categories, accoun
               );
             })}
           </ul>
-        )}
-      </div>
+        </div>
+      )}
 
-      {form && (
+      {(adding || editing) && (
         <BillFormModal
           userId={userId}
           month={month}
-          editing={form === 'new' ? null : form}
+          editing={editing}
           accounts={accounts}
           categories={categories}
           run={run}
-          onClose={() => setForm(null)}
+          onClose={() => { setEditing(null); onAdded(); }}
         />
       )}
 
@@ -213,7 +193,7 @@ export function Bills({ userId, month, billsStatus, accounts, categories, accoun
           onClose={() => setLinking(null)}
         />
       )}
-    </section>
+    </>
   );
 }
 

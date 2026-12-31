@@ -55,3 +55,26 @@ comptes. Les URL ne changent pas (`/bank` mène à Données).
   il suit le profil d'un appareil à l'autre et dans les sauvegardes.
 - Pas de mode simple / expert : on ne saurait pas dans lequel se trouve ce qu'on
   cherche, et il y aurait deux interfaces à entretenir.
+
+## Révision — 31 décembre 2026 : regrouper les vues d'un même sujet
+
+Suite de l'issue n° 4 : 13 onglets pour un profil simple, 16 au plus.
+
+| Section | Onglets (et leurs vues) |
+|---|---|
+| Accueil | Aperçu |
+| Opérations | Journal, À vérifier, Classement (Catégories, Règles, Tags), Partage |
+| Comptes | Comptes, Placements, Prêts |
+| Planifier | Budgets, Échéances, Prévisions (Prochains mois, Simulateur), Objectifs |
+| Analyse | Dépenses et épargne (Statistiques, Santé), Patrimoine (Évolution, Diversification) |
+| Réglages | Données, Préférences (Général, Profils, Fonctions) |
+
+- Une vue reste une page, avec son URL, son titre et sa place dans la recherche : le
+  regroupement est un attribut de `navSections` (`group`), pas une fusion de code.
+- Seuls Récurrents et Factures ont réellement fusionné, dans Échéances (`/schedule`). La
+  question « montant fixe ou variable ? » est posée à l'ajout. `/recurring` et `/bills`
+  redirigent vers la bonne liste ; les deux modèles de données ne changent pas.
+- L'assistant et le guide s'ouvrent depuis l'en-tête de toute page, les alertes depuis
+  l'accueil. La barre du bas porte les six sections, sans menu « Plus ».
+- L'accueil commence par trois blocs : ce que je peux dépenser, ce qui arrive, ce que je
+  dois regarder. L'ordre et les blocs masqués restent un réglage de pilotage (ADR 0014).

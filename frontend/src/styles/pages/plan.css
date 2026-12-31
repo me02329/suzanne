@@ -48,6 +48,11 @@ a.pg-stat:hover { border-color: var(--border-strong); }
 .pg-stat > small { color: var(--muted); font-size: 12px; font-weight: 550; }
 .pg-stat .income, .pg-stat .expense { font-weight: inherit; }
 
+/* ---- Échéances ------------------------------------------------------------ */
+.due-anchor { display: block; height: 0; margin-top: -18px; scroll-margin-top: 64px; }
+.due-summary { display: grid; gap: 10px; }
+.due-summary strong { color: var(--text); }
+
 /* ---- Jauge ---------------------------------------------------------------- */
 .meter { position: relative; height: 8px; border-radius: 999px; background: var(--surface-muted); overflow: hidden; }
 .meter > span { display: block; height: 100%; border-radius: inherit; background: var(--text); transition: width 0.3s ease; }

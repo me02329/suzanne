@@ -100,7 +100,7 @@ export function Health({ userId, summary, recurring, budgets, reportCurrency, ca
           value={pct(recurringLoad.share)}
           sub={`${t('analyses.health.share_income', { value: pct(recurringLoad.share) })} · ${money(recurringLoad.monthlyFixed)}/mois`}
           rating={recurringLoad.rating}
-          to="/recurring"
+          to="/schedule#fixed"
         />
         <HealthCard
           label={t('analyses.health.budgets_kept')}

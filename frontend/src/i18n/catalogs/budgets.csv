@@ -65,14 +65,7 @@ budgets.budgets.expense_category,Catégorie des dépenses,Expense category
 budgets.budgets.none_track_pot_only,Aucune (suivi de la cagnotte seulement),None (track the pot only)
 budgets.budgets.cycle_start,Début du cycle,Cycle start
 budgets.budgets.each_month_twelfth_depending_on,"Suzanne met une part de côté chaque mois, sur le papier : 1 200 € sur 12 mois font 100 € par mois. Aucun virement n’est fait. Les dépenses de la catégorie sont déduites.","Suzanne sets a share aside each month, on paper: €1,200 over 12 months is €100 a month. No transfer is made. Spending in the category is deducted."
-budgets.bills.bills,Factures ·,Bills ·
-budgets.bills.paid,payée,paid
-budgets.bills.paid_2,Payé,Paid
 budgets.bills.no_bills_expected_this_month,Aucune facture attendue ce mois-ci.,No bills expected this month.
-budgets.bills.new_bill,Nouvelle facture,New bill
-budgets.bills.schedule,Échéancier,Schedule
-budgets.bills.no_bills_expected,Aucune facture attendue,No bills expected
-budgets.bills.add_your_variable_bills_electricity,"Ajoute tes charges variables (électricité, eau…) avec une fourchette : on vérifie chaque mois qu’elles sont payées.","Add your variable bills (electricity, water…) with a range: we check every month that they are paid."
 budgets.bills.link_expense,Lier une dépense,Link an expense
 budgets.bills.edit,Modifier,Edit
 budgets.bills.name,Nom,Name
@@ -104,3 +97,12 @@ budgets.bills.half_yearly,Semestrielle,Half-yearly
 budgets.bills.every_two_months,Tous les 2 mois,Every 2 months
 budgets.bills.still_to_pay,· encore ~{{amount}} à payer,· ~{{amount}} still to pay
 budgets.bills.all_paid,· tout est payé,· all paid
+budgets.schedule.add,Ajouter une échéance,Add a due item
+budgets.schedule.variable,Montant variable · {{month}},Variable amount · {{month}}
+budgets.schedule.paid_of,{{paid}} sur {{count}} payées,{{paid}} of {{count}} paid
+budgets.schedule.fixed_choice,Toujours le même montant,Always the same amount
+budgets.schedule.fixed_hint,"Loyer, salaire, abonnement, virement vers un livret (un récurrent)","Rent, salary, subscription, transfer to savings (a recurring item)"
+budgets.schedule.variable_choice,Un montant qui change,An amount that changes
+budgets.schedule.variable_hint,"Électricité, eau, impôts : Suzanne vérifie que c’est payé (une facture)","Electricity, water, taxes: Suzanne checks it is paid (a bill)"
+budgets.schedule.empty,Aucune échéance,No due items
+budgets.schedule.empty_hint,"Ajoute ce qui revient : loyer, salaire, abonnements, électricité…","Add whatever comes back: rent, salary, subscriptions, electricity…"

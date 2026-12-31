@@ -11,8 +11,8 @@ _Affiché dans l'app (Réglages › Guide) ; source : `docs/GUIDE.md`, un seul t
 |---|---|---|
 | **Opération** | Ce qui s'est passé : une dépense, une rentrée, un virement entre tes comptes. | — |
 | **Virement** | Déplacer de l'argent entre deux de *tes* comptes (livret, prêt, espèces, PEA…). Ni dépense ni revenu. | — |
-| **[Récurrent](/recurring)** | Ce qui revient à date fixe (loyer, abonnement, salaire, mensualité, épargne programmée). | Oui, sauf sur un compte synchronisé : il y attend la banque. |
-| **[Facture attendue](/bills)** | Une échéance au montant variable (électricité, impôts) que tu veux voir arriver. | Non : elle reconnaît l'opération quand elle arrive. |
+| **[Récurrent](/schedule)** | Ce qui revient à date fixe (loyer, abonnement, salaire, mensualité, épargne programmée). | Oui, sauf sur un compte synchronisé : il y attend la banque. |
+| **[Facture attendue](/schedule)** | Une échéance au montant variable (électricité, impôts) que tu veux voir arriver. | Non : elle reconnaît l'opération quand elle arrive. |
 | **[Budget](/budgets)** | Une limite de dépense par catégorie et par mois. | Non. |
 | **[Alerte](/alerts)** | Être prévenu : solde trop bas, grosse opération, relevé oublié, objectif en retard. | Non. |
 | **[Règle](/rules)** | Catégoriser (ou taguer) automatiquement d'après le libellé. | Non : elle complète les opérations importées. |
@@ -27,10 +27,13 @@ _Affiché dans l'app (Réglages › Guide) ; source : `docs/GUIDE.md`, un seul t
 
 ## Que veux-tu prévoir ?
 
+Ce qui revient se règle au même endroit : [Échéances](/schedule) › **Ajouter une
+échéance**. Tu dis seulement si le montant est fixe ou s'il change.
+
 | Ton besoin | Exemple | L'outil |
 |---|---|---|
-| Un montant **fixe** qui revient | loyer, abonnement, salaire | un [récurrent](/recurring) |
-| Une facture au montant **variable** | électricité, eau, impôts | une [facture attendue](/bills) |
+| Un montant **fixe** qui revient | loyer, abonnement, salaire | un [récurrent](/schedule) |
+| Une facture au montant **variable** | électricité, eau, impôts | une [facture attendue](/schedule) |
 | Une **limite** à ne pas dépasser | courses, sorties | un [budget](/budgets) |
 | Une grosse dépense à **étaler** | assurance annuelle, cadeaux | une [provision](/budgets) |
 | Un **projet** à financer | voyage, apport | un [objectif](/goals) |
@@ -61,8 +64,8 @@ seules, avec la vraie date et le vrai montant. Suzanne évite les doublons :
   dans [À vérifier](/anomalies) › Virements à relier.
 
 **À faire une fois :** des [règles](/rules) pour les libellés fréquents
-(« PRLV EDF » → Énergie), des [factures attendues](/bills) pour ce qui varie,
-des [récurrents](/recurring) pour ce qui est fixe.
+(« PRLV EDF » → Énergie), des [factures attendues](/schedule) pour ce qui varie,
+des [récurrents](/schedule) pour ce qui est fixe.
 
 **À faire de temps en temps :** passer dans [À vérifier](/anomalies) (sans
 catégorie, doublons probables, virements à relier).
@@ -71,11 +74,11 @@ catégorie, doublons probables, virements à relier).
 
 ### Salaire, loyer, abonnements
 
-- **Montant fixe, date fixe** → [Récurrent](/recurring) (revenu ou dépense).
+- **Montant fixe, date fixe** → [Récurrent](/schedule) (revenu ou dépense).
   Il alimente les [Prévisions](/forecast) et, sur un compte non synchronisé,
   crée l'opération à la date.
 - **Montant qui varie** (électricité, eau, impôts) → [Facture
-  attendue](/bills) avec une fourchette (min – max) et un mot du libellé : elle
+  attendue](/schedule) avec une fourchette (min – max) et un mot du libellé : elle
   se coche seule quand l'opération arrive, et le tableau de bord signale un
   retard.
 
@@ -83,7 +86,7 @@ catégorie, doublons probables, virements à relier).
 
 1. Crée le prêt dans [Prêts](/loans) (ou un compte de type « Emprunt » avec le
    capital restant dû en solde initial négatif).
-2. Crée un [récurrent](/recurring) de type **Virement**, depuis ton compte
+2. Crée un [récurrent](/schedule) de type **Virement**, depuis ton compte
    courant **vers le compte du prêt**, au montant de la mensualité.
 3. Si le prélèvement comprend des intérêts ou une assurance, ouvre **Tableau
    d’amortissement** dans les prêts et remplis-le : par calcul (taux fixe), ou
@@ -120,7 +123,7 @@ peut être archivé.
 - Arrivé en deux opérations (une sortie, une entrée) : sélectionne les deux dans
   le [Journal](/transactions) › **Lier en virement**, ou utilise la proposition
   dans [À vérifier](/anomalies).
-- Épargne programmée → [récurrent](/recurring) de type Virement vers le livret.
+- Épargne programmée → [récurrent](/schedule) de type Virement vers le livret.
 
 ### Un achat remboursé (retour, mutuelle, ami qui rembourse)
 
@@ -187,7 +190,10 @@ un revenu personnel.
   - **Charges fixes seulement** : sans les factures variables ni les dépenses courantes.
 - Carte à débit différé : indique le compte prélevé, le dernier jour des achats
   pris en compte et le jour du prélèvement.
-- Sur [l’accueil](/dashboard), consulte le bilan du mois passé et marque-le comme
+- [L’accueil](/dashboard) répond à trois questions : ce que tu peux dépenser, ce
+  qui arrive, ce que tu dois regarder. En bas, **Personnaliser l’accueil** choisit
+  ces blocs et leur ordre.
+- Plus bas sur l’accueil, consulte le bilan du mois passé et marque-le comme
   vérifié. C'est un simple repère : tu peux toujours corriger ce mois.
 
 ## Classer automatiquement avec les règles
@@ -223,7 +229,7 @@ Tout est dans [Données](/tools).
 
 ## L’assistant et tes données
 
-L'[assistant](/assistant) est facultatif : il ne marche qu'avec une clé, ajoutée
+L'[assistant](/assistant) s'ouvre avec le bouton ✦ en haut de chaque page. Il est facultatif : il ne marche qu'avec une clé, ajoutée
 dans [Préférences](/settings). Ta question et les données utiles pour y répondre
 (comptes, montants, libellés) sont alors envoyées au fournisseur d'IA choisi.
 Sans clé, rien n'est envoyé. Il ne modifie rien sans ta confirmation.
@@ -238,7 +244,8 @@ Sans clé, rien n'est envoyé. Il ne modifie rien sans ta confirmation.
 
 Suzanne surveille seule tes budgets et tes accès bancaires : ce sont les alertes
 automatiques. Aucune alerte ne crée ni ne bloque quoi que ce soit : elles
-s'affichent sur la page [Alertes](/alerts).
+s'affichent sur l'accueil, dans **À regarder**. **Mes alertes** y ouvre la page
+[Alertes](/alerts), pour les régler.
 
 ## Quand quelque chose ne colle pas
 

@@ -18,7 +18,8 @@ describe('recherche des pages', () => {
     expect(find('pret')[0]).toBe('loans');
     expect(find('PRÊT')[0]).toBe('loans');
     expect(find('emprunt')).toEqual(['loans']);
-    expect(find('abonnement')).toEqual(['recurring']);
+    expect(find('abonnement')).toEqual(['schedule']);
+    expect(find('facture')).toEqual(['schedule']);
     expect(find('colocation')).toEqual(['sharing']);
     expect(find('mortgage', 'en')).toEqual(['loans']);
   });

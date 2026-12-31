@@ -1,7 +1,6 @@
 keys,fr,en
 accueil.analysis,Analyse,Analysis
 accueil.bill,Facture,Bill
-accueil.bills,Factures,Bills
 accueil.budgets,Budgets,Budgets
 accueil.cumulative,Cumul,Cumulative
 accueil.cumulative_net_flows,Flux nets cumulés,Cumulative net flows
@@ -73,3 +72,17 @@ accueil.start.import,Importer un fichier de ma banque,Import a file from my bank
 accueil.start.import_hint,"CSV, OFX ou QIF.","CSV, OFX or QIF."
 accueil.start.entry,Saisir une opération,Add a transaction
 accueil.start.entry_hint,"Une dépense ou un revenu, à la main.","An expense or income, by hand."
+accueil.schedule,Échéances,Due items
+accueil.attention,À regarder,Needs attention
+accueil.my_alerts,Mes alertes,My alerts
+accueil.nothing_to_do,Rien à signaler.,Nothing to report.
+accueil.to_sort_one,{{count}} opération à classer ce mois-ci,{{count}} transaction to sort this month
+accueil.to_sort_other,{{count}} opérations à classer ce mois-ci,{{count}} transactions to sort this month
+accueil.no_account_one,{{count}} opération sans compte,{{count}} transaction without an account
+accueil.no_account_other,{{count}} opérations sans compte,{{count}} transactions without an account
+accueil.more_alerts_one,{{count}} autre alerte,{{count}} more alert
+accueil.more_alerts_other,{{count}} autres alertes,{{count}} more alerts
+accueil.budgets_left,Budgets du mois : il reste {{left}} sur {{limit}},This month’s budgets: {{left}} left out of {{limit}}
+accueil.budgets_over,Budgets du mois : dépassés de {{over}},This month’s budgets: over by {{over}}
+accueil.can_spend,Ce que tu peux dépenser,What you can spend
+accueil.can_spend_none,Ajoute un compte courant pour le calculer.,Add a current account to work it out.

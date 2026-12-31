@@ -116,7 +116,7 @@ export function Forecast({ recurring, accounts, goals, summary, reportCurrency, 
           <select value={horizon} onChange={(e) => setHorizon(e.target.value)} aria-label={t('analyses.forecast.projection_horizon')}>
             {HORIZONS.map((h) => <option key={h.value} value={h.value}>{h.label}</option>)}
           </select>
-          <Link className="secondary pg-link-btn" to="/recurring">{t('analyses.forecast.recurring')} <ArrowRight size={14} /></Link>
+          <Link className="secondary pg-link-btn" to="/schedule">{t('analyses.forecast.recurring')} <ArrowRight size={14} /></Link>
         </div>
       </div>
 
@@ -211,7 +211,7 @@ export function Forecast({ recurring, accounts, goals, summary, reportCurrency, 
                       <li className="lrow two" key={`${event.recurringId}-${event.date}-${index}`}>
                         <div className="lrow-main">
                           <div className="lrow-title">
-                            <Link className="lrow-link" to="/recurring" title={t('analyses.forecast.manage_this_recurring_item')}>{event.description}</Link>
+                            <Link className="lrow-link" to="/schedule#fixed" title={t('analyses.forecast.manage_this_recurring_item')}>{event.description}</Link>
                           </div>
                           <span className="lrow-sub">{formatRelativeDate(event.date).label}{meta && ` · ${meta}`}</span>
                         </div>

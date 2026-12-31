@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CircleHelp, Ellipsis, Search, X } from 'lucide-react';
+import { CircleHelp, Search, Sparkles, X } from 'lucide-react';
 import {
   REPORT_CURRENCIES,
   type Account,
@@ -25,10 +25,10 @@ import {
 } from '@suzanne/shared';
 import { api } from './lib/api';
 import { currentMonthIso } from './lib/format';
-import { MONTH_TABS, navItems, navSections, normalizeTab, pathForTab, sectionForTab, tabFromPath, tabLabel, type Tab, PLANNING_PAGES, mainSections, moreSections } from './lib/nav';
+import { MONTH_TABS, menuSections, navItems, normalizeTab, pathForTab, sectionForTab, tabFromPath, tabLabel, type Tab, PLANNING_PAGES } from './lib/nav';
 import { guidePath } from './lib/guide';
-import { hiddenPages, visibleTabs } from './lib/features';
-import { MoreMenu, PlanChooser } from './components/NavMenus';
+import { hiddenPages, menuTabs, tabViews, visibleTabs } from './lib/features';
+import { PlanChooser, ViewSwitch } from './components/NavMenus';
 import type { Run } from './lib/run';
 import { usePersistedState } from './lib/storage';
 import { useGlobalShortcuts } from './lib/useGlobalShortcuts';
@@ -63,9 +63,8 @@ const Accounts = lazy(() => import('./pages/Accounts').then((m) => ({ default: m
 const AccountDetail = lazy(() => import('./pages/AccountDetail').then((m) => ({ default: m.AccountDetail })));
 const Categories = lazy(() => import('./pages/Categories').then((m) => ({ default: m.Categories })));
 const Features = lazy(() => import('./pages/Features').then((m) => ({ default: m.Features })));
-const Bills = lazy(() => import('./pages/Bills').then((m) => ({ default: m.Bills })));
 const Budgets = lazy(() => import('./pages/Budgets').then((m) => ({ default: m.Budgets })));
-const Recurring = lazy(() => import('./pages/Recurring').then((m) => ({ default: m.Recurring })));
+const Schedule = lazy(() => import('./pages/Schedule').then((m) => ({ default: m.Schedule })));
 const Forecast = lazy(() => import('./pages/Forecast').then((m) => ({ default: m.Forecast })));
 const Health = lazy(() => import('./pages/Health').then((m) => ({ default: m.Health })));
 const Goals = lazy(() => import('./pages/Goals').then((m) => ({ default: m.Goals })));
@@ -131,8 +130,6 @@ export default function App() {
   // suppression) — voir run() et l'option `undo`.
   const [notice, setNotice] = useState<{ message: string; action?: { label: string; onClick: () => void } } | null>(null);
   const [loading, setLoading] = useState(false);
-  // Mobile : feuille « Plus » (sections hors barre d'onglets).
-  const [moreOpen, setMoreOpen] = useState(false);
   // Mobile : la recherche est repliée derrière une icône.
   const [searchOpen, setSearchOpen] = useState(false);
   // Barre d'onglets défilante (mobile) : l'onglet actif est ramené à l'écran.
@@ -398,6 +395,9 @@ export default function App() {
   const section = sectionForTab(tab);
   const hidden = hiddenPages({ use: pageUse, accounts, holdings });
   const tabs = visibleTabs(section, hidden, tab);
+  const menu = menuTabs(tabs, tab);
+  const views = tabViews(tabs, tab);
+  const missing = section.tabs.some((page) => hidden.has(page.tab) && page.tab !== tab);
   useEffect(() => {
     const active = subnavRef.current?.querySelector<HTMLElement>('.subnav-tab.active');
     active?.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -419,8 +419,8 @@ export default function App() {
   const neighbourTab = (direction: 'next' | 'prev', zone: SwipeZone): Tab | undefined => {
     const step = direction === 'next' ? 1 : -1;
     if (zone === 'sections') {
-      const here = navSections.findIndex((s) => s.id === section.id);
-      return navSections[here + step]?.tabs[0]?.tab;
+      const here = menuSections.findIndex((s) => s.id === section.id);
+      return here < 0 ? undefined : menuSections[here + step]?.tabs[0]?.tab;
     }
     const index = tabs.findIndex((item) => item.tab === tab);
     return index < 0 ? undefined : tabs[index + step]?.tab;
@@ -472,7 +472,7 @@ export default function App() {
           <span className="rail-name">Suzanne</span>{/* i18n-ignore : nom de l'application */}
         </div>
         <nav className="rail-nav">
-          {navSections.map((s) => (
+          {menuSections.map((s) => (
             <button
               key={s.id}
               type="button"
@@ -501,31 +501,39 @@ export default function App() {
             {userId && <SearchBox userId={userId} onNavigate={(next) => { setSearchOpen(false); setActiveTab(next); }} />}
             {userId && section.id === 'ops' && <BankSyncButton userId={userId} run={run} />}
             {controls}
+            <Link className={tab === 'assistant' ? 'icon-ghost topbar-ai active' : 'icon-ghost topbar-ai'} to="/assistant" aria-current={tab === 'assistant' ? 'page' : undefined} aria-label={t('ui.nav.assistant')} title={t('ui.nav.assistant')}>
+              <Sparkles size={18} aria-hidden /><span>{t('ui.nav.assistant')}</span>
+            </Link>
             {tab !== 'guide' && (
               <Link className="icon-ghost topbar-help" to={guidePath(tab)} aria-label={t('ui.app.page_help')} title={t('ui.app.page_help')}><CircleHelp size={18} /></Link>
             )}
             {loading && <span className="spinner" aria-label={t('ui.app.loading')} />}
           </div>
         </header>
-        {(tabs.length > 1 || tabs.length < section.tabs.length) && (
+        {(menu.length > 1 || missing) && (
           <nav className="subnav" aria-label={t(section.label)} ref={subnavRef}>
-            {tabs.map((item) => (
+            {menu.map((item) => (
               <button
                 key={item.tab}
                 type="button"
-                className={item.tab === tab ? 'subnav-tab active' : 'subnav-tab'}
-                aria-current={item.tab === tab ? 'page' : undefined}
+                className={item.active ? 'subnav-tab active' : 'subnav-tab'}
+                aria-current={item.active ? 'page' : undefined}
                 onClick={() => setActiveTab(item.tab)}
               >
                 {t(item.label)}
               </button>
             ))}
-            {tabs.length < section.tabs.length && <Link className="subnav-more" to="/features">{t('ui.nav.other_features')}</Link>}
+            {missing && <Link className="subnav-more" to="/features">{t('ui.nav.other_features')}</Link>}
           </nav>
         )}
 
         <main className="content">
-        {section.id === 'plan' && <PlanChooser onPick={setActiveTab} />}
+        {(views.length > 0 || section.id === 'plan') && (
+          <div className="page-nav">
+            {views.length > 0 && <ViewSwitch views={views} onPick={setActiveTab} />}
+            {section.id === 'plan' && <PlanChooser onPick={navigate} />}
+          </div>
+        )}
         <Suspense fallback={<div className="page-loading">{t('ui.app.loading_2')}</div>}>
         {/* Keyed by pathname so the wrapper remounts on every navigation and
             replays the fade — whatever element the page uses as its root. */}
@@ -536,7 +544,7 @@ export default function App() {
           <Route path="/" element={<Navigate to={pathForTab(normalizeTab(lastTab))} replace />} />
           <Route
             path="/dashboard"
-            element={(
+            element={userId && (
               <Dashboard
                 summary={summary}
                 transactions={transactions}
@@ -548,6 +556,10 @@ export default function App() {
                 accountById={accountById}
                 userId={userId}
                 budgetStatus={budgetStatus}
+                triggered={triggeredAlerts}
+                unassigned={unassignedTransactions.length}
+                dataVersion={dataVersion}
+                run={run}
               />
             )}
           />
@@ -597,8 +609,9 @@ export default function App() {
           <Route path="/accounts/:id" element={userId ? <AccountDetail userId={userId} accounts={accounts} summary={summary} snapshots={snapshots} categoryById={categoryById} reportCurrency={reportCurrency} run={run} /> : null} />
           <Route path="/categories" element={userId ? <Categories userId={userId} categories={categories} run={run} /> : null} />
           <Route path="/budgets" element={userId ? <Budgets userId={userId} month={month} categories={categories} tags={tags} run={run} reportCurrency={reportCurrency} dataVersion={dataVersion} /> : null} />
-          <Route path="/recurring" element={userId ? <Recurring userId={userId} recurring={recurring} accounts={accounts} categories={categories} categoryById={categoryById} accountById={accountById} summary={summary} reportCurrency={reportCurrency} run={run} /> : null} />
-          <Route path="/bills" element={userId ? <Bills userId={userId} month={month} billsStatus={billsStatus} accounts={accounts} categories={categories} accountById={accountById} run={run} /> : null} />
+          <Route path="/schedule" element={userId ? <Schedule userId={userId} month={month} recurring={recurring} billsStatus={billsStatus} accounts={accounts} categories={categories} categoryById={categoryById} accountById={accountById} summary={summary} reportCurrency={reportCurrency} run={run} /> : null} />
+          <Route path="/recurring" element={<Navigate to="/schedule#fixed" replace />} />
+          <Route path="/bills" element={<Navigate to="/schedule#variable" replace />} />
           <Route path="/forecast" element={userId ? <Forecast recurring={recurring} accounts={accounts} goals={goals} summary={summary} reportCurrency={reportCurrency} categoryById={categoryById} accountById={accountById} /> : null} />
           <Route path="/health" element={userId ? <Health userId={userId} summary={summary} recurring={recurring} budgets={budgets} reportCurrency={reportCurrency} categoryById={categoryById} accountById={accountById} /> : null} />
           <Route path="/loans" element={userId ? <Loans userId={userId} accounts={accounts} institutions={institutions} categories={categories} dataVersion={dataVersion} run={run} /> : null} />
@@ -626,9 +639,9 @@ export default function App() {
         </main>
       </div>
 
-      {/* Barre du bas : cinq sections nommées, le reste dans « Plus ». */}
+      {/* Barre du bas : les mêmes sections que la barre latérale. */}
       <nav className="tabbar" aria-label={t('ui.app.navigation')}>
-        {mainSections.map((s) => {
+        {menuSections.map((s) => {
           const active = s.id === section.id;
           return (
             <button
@@ -643,11 +656,7 @@ export default function App() {
             </button>
           );
         })}
-        <button type="button" className={moreSections.includes(section) ? 'tabbar-item active' : 'tabbar-item'} aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
-          <Ellipsis size={20} strokeWidth={1.75} /><span className="tabbar-label">{t('ui.nav.more')}</span>
-        </button>
       </nav>
-      {moreOpen && <MoreMenu current={tab} onPick={setActiveTab} onClose={() => setMoreOpen(false)} />}
 
       {shortcutsOpen && (
         <Modal title={t('ui.app.keyboard_shortcuts')} onClose={() => setShortcutsOpen(false)}>

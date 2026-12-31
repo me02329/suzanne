@@ -11,7 +11,6 @@ ui.tab.accounts,Comptes,Accounts
 ui.tab.alerts,Alertes,Alerts
 ui.tab.anomalies,À vérifier,To review
 ui.tab.assistant,Assistant,Assistant
-ui.tab.bills,Factures,Bills
 ui.tab.budgets,Budgets,Budgets
 ui.tab.categories,Catégories,Categories
 ui.tab.dashboard,Aperçu,Overview
@@ -19,7 +18,6 @@ ui.tab.forecast,Prévisions,Forecast
 ui.tab.goals,Objectifs,Goals
 ui.tab.health,Santé,Health
 ui.tab.investments,Placements,Investments
-ui.tab.recurring,Récurrents,Recurring
 ui.tab.rules,Règles,Rules
 ui.tab.settings,Préférences,Preferences
 ui.tab.simulator,Simulateur,Simulator
@@ -107,7 +105,6 @@ ui.tab.diversification,Diversification,Diversification
 ui.tab.data,Données,Data
 ui.tab.guide,Guide,Guide
 ui.tab.sharing,Partage,Sharing
-ui.nav.more,Plus,More
 ui.app.page_help,Aide sur cette page,Help for this page
 ui.plan.ask,Que veux-tu prévoir ?,What do you want to plan?
 ui.plan.fixed,Un montant fixe qui revient,A fixed amount that comes back
@@ -150,10 +147,6 @@ ui.page.loans,"Crédit, prêt entre proches, argent prêté : le reste dû","Ban
 ui.words.loans,pret emprunt credit dette mensualite amortissement preter,loan borrow credit debt mortgage instalment amortisation lend
 ui.page.budgets,"Limites du mois, par catégorie, et grosses dépenses à étaler","Monthly limits by category, and big expenses to spread out"
 ui.words.budgets,budget limite plafond enveloppe provision reste a vivre,limit cap envelope sinking fund left to spend
-ui.page.recurring,"Ce qui revient à montant fixe : loyer, salaire, abonnements","What comes back at a fixed amount: rent, salary, subscriptions"
-ui.words.recurring,recurrent abonnement echeance mensuel fixe regulier,recurring subscription due monthly fixed regular
-ui.page.bills,"Ce qui revient à montant variable : électricité, impôts","What comes back at a variable amount: electricity, taxes"
-ui.words.bills,facture echeance attendue variable,bill invoice due expected variable
 ui.page.forecast,Ce qu’il te restera dans les prochains mois,What you will have left in the coming months
 ui.words.forecast,prevision prevoir futur projection tresorerie differe,forecast predict future projection cash flow deferred
 ui.page.goals,Mettre de côté pour un projet,Put money aside for a project
@@ -193,3 +186,11 @@ ui.features.show_page,Afficher « {{page}} » dans le menu,Show “{{page}}” i
 ui.features.hide_page,Masquer « {{page}} » du menu,Hide “{{page}}” from the menu
 ui.features.shown_done,« {{page}} » est dans le menu,“{{page}}” is in the menu
 ui.features.hidden_done,« {{page}} » n’est plus dans le menu,“{{page}}” is no longer in the menu
+ui.tab.schedule,Échéances,Due items
+ui.group.sorting,Classement,Sorting
+ui.group.spending,Dépenses et épargne,Spending and savings
+ui.view.coming_months,Prochains mois,Coming months
+ui.view.evolution,Évolution,Trend
+ui.view.general,Général,General
+ui.page.schedule,"Ce qui revient : loyer, salaire, abonnements, factures","What comes back: rent, salary, subscriptions, bills"
+ui.words.schedule,echeance recurrent abonnement mensuel fixe regulier facture attendue variable,due recurring subscription monthly fixed regular bill invoice expected variable

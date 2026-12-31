@@ -12,6 +12,7 @@ import {
   type DashboardSummary,
   type RecurringTransaction,
   type Transaction,
+  type TriggeredAlert,
 } from '@suzanne/shared';
 import { useTranslation } from 'react-i18next';
 import { currentMonthIso, formatMonth, formatMonthLong, formatRelativeDate, money as moneyFmt } from '../lib/format';
@@ -24,12 +25,16 @@ import '../styles/pages/plan.css';
 import '../styles/pages/home.css';
 import { FirstSteps } from '../components/home/FirstSteps';
 import { RoadmapCard } from '../components/home/RoadmapCard';
+import { HomeOptions, Today } from '../components/home/Today';
+import { usePlan } from '../components/planning/usePlan';
+import type { Run } from '../lib/run';
 
 const UPCOMING_DAYS = 14;
 
-// « Aperçu » : la synthèse du mois sélectionné. Chaque bloc renvoie vers sa
-// page de référence (budgets, factures, récurrents…) — c'est là qu'on agit.
-export function Dashboard({ summary, transactions, budgets, recurring, billsStatus, reportCurrency, categoryById, accountById, userId, budgetStatus }: {
+// « Aperçu » : d'abord ce qui demande une réponse aujourd'hui (Today), puis la
+// synthèse du mois sélectionné. Chaque bloc renvoie vers sa page de référence :
+// c'est là qu'on agit.
+export function Dashboard({ summary, transactions, budgets, recurring, billsStatus, reportCurrency, categoryById, accountById, userId, budgetStatus, triggered, unassigned, dataVersion, run }: {
   summary: DashboardSummary | null;
   transactions: Transaction[];
   budgets: Budget[];
@@ -38,12 +43,18 @@ export function Dashboard({ summary, transactions, budgets, recurring, billsStat
   reportCurrency: string;
   categoryById: Map<number, Category>;
   accountById: Map<number, Account>;
-  /** Optionnels : sans eux, le statut des budgets est chargé ici. */
-  userId?: number | null;
+  userId: number;
+  /** Optionnel : sans lui, le statut des budgets est chargé ici. */
   budgetStatus?: BudgetStatus[] | null;
+  triggered: TriggeredAlert[];
+  /** Opérations sans compte, toutes périodes. */
+  unassigned: number;
+  dataVersion: number;
+  run: Run;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const plan = usePlan(userId, run, dataVersion);
   const allAccounts = useMemo(() => [...accountById.values()], [accountById]);
   const chartTheme = useChartTheme();
   const displayCurrency = summary?.currency ?? reportCurrency;
@@ -53,7 +64,7 @@ export function Dashboard({ summary, transactions, budgets, recurring, billsStat
   // « Budget consommé » : uniquement les catégories budgétées, dans la devise
   // de rapport, report d'enveloppe compris → statut calculé par l'API.
   const budgetRows = useBudgetStatus({
-    userId: userId ?? budgets[0]?.user_id ?? null,
+    userId,
     month: summary?.month,
     currency: displayCurrency,
     provided: budgetStatus,
@@ -112,7 +123,7 @@ export function Dashboard({ summary, transactions, budgets, recurring, billsStat
         approx: true,
         currency: e.bill.account_id != null ? accountById.get(e.bill.account_id)?.currency ?? 'EUR' : 'EUR',
         late: e.status === 'late',
-        to: '/bills',
+        to: '/schedule#variable',
       })),
     ...recurring
       .filter((r) => r.active)
@@ -130,7 +141,7 @@ export function Dashboard({ summary, transactions, budgets, recurring, billsStat
         approx: false,
         currency: accountById.get(r.account_id ?? -1)?.currency ?? 'EUR',
         late: false,
-        to: '/recurring',
+        to: '/schedule#fixed',
       })),
   ].sort((a, b) => Number(b.late) - Number(a.late) || a.date.localeCompare(b.date));
   const visibleUpcoming = upcoming.slice(0, 6);
@@ -151,9 +162,53 @@ export function Dashboard({ summary, transactions, budgets, recurring, billsStat
 
   const empty = summary != null && netWorth === 0 && transactions.length === 0 && recurring.length === 0 && monthRows.every((r) => !r.income && !r.expenses);
 
+  const budgetLeft = budgetLimit - budgetSpent;
+  const budgetLine = !isCurrentMonth || budgetLimit <= 0 ? null
+    : budgetLeft >= 0 ? t('accueil.budgets_left', { left: money(budgetLeft), limit: money(budgetLimit) }) : t('accueil.budgets_over', { over: money(-budgetLeft) });
+  const toSort = transactions.filter((tx) => tx.kind === 'standard' && tx.type !== 'transfer' && tx.category_id == null && !tx.splits.length && !tx.refund_amount).length;
+
+  const upcomingCard = (
+    <div className="pg-card">
+      <div className="pg-card-head">
+        <h2>{t('accueil.upcoming')}</h2>
+        <Link className="home-link" to="/schedule">{t('accueil.schedule')} <ArrowRight size={14} /></Link>
+      </div>
+      {visibleUpcoming.length === 0 ? (
+        <p className="pg-empty">{t('accueil.nothing_expected_in_next_14')}</p>
+      ) : (
+        <ul className="home-list">
+          {visibleUpcoming.map((item) => {
+            const [, m, d] = item.date.split('-');
+            return (
+              <li key={item.key}>
+                <Link className="home-item" to={item.to}>
+                  <span className={item.late ? 'home-date late' : 'home-date'}>{d}<small>{monthShort(Number(m))}</small></span>
+                  <span className="home-item-label">
+                    <span title={item.label}>{item.label}</span>
+                    <small>{item.sub}</small>
+                  </span>
+                  <strong className={item.amount >= 0 ? 'income' : item.late ? 'expense' : undefined}>
+                    {item.approx ? '≈ ' : item.amount >= 0 ? '+' : '−'}{moneyFmt(Math.abs(item.amount), item.currency)}
+                  </strong>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {activeExpenseRecurring.length > 0 && (
+        <p className="home-foot">
+          {t('accueil.subscriptions')} <strong>{money(subTotals.monthly)}</strong> / {t('accueil.months')}
+          {subTotals.periodic > 0 && <> · <strong>{money(subTotals.periodic)}</strong> / {t('accueil.yr')}</>}
+          {biggestSub && <> · {t('accueil.the_most_expensive')} : {biggestSub.r.description} ({money(biggestSub.report)}{biggestSub.unit})</>}
+        </p>
+      )}
+    </div>
+  );
+
   return (
     <section className="pg home">
-      {empty && <FirstSteps />}
+      {empty ? <FirstSteps /> : <Today plan={plan} upcoming={upcomingCard} budgets={budgetLine} triggered={triggered} toSort={toSort} unassigned={unassigned} />}
       <div className="home-hero">
         <div className="home-hero-main">
           <span className="pg-kicker">{t('accueil.net_worth')}</span>
@@ -225,7 +280,7 @@ export function Dashboard({ summary, transactions, budgets, recurring, billsStat
         </Link>
       </div>
 
-      {userId != null && <RoadmapCard userId={userId} accounts={allAccounts} summary={summary} reportCurrency={reportCurrency} />}
+      <RoadmapCard userId={userId} accounts={allAccounts} summary={summary} reportCurrency={reportCurrency} />
 
       <div className="home-grid">
         <div className="home-col">
@@ -275,43 +330,6 @@ export function Dashboard({ summary, transactions, budgets, recurring, billsStat
               </ul>
             )}
             {budgetAlerts.length > 3 && <p className="home-foot">+{budgetAlerts.length - 3} {t('accueil.other_budgets_on_alert')}</p>}
-          </div>
-
-          <div className="pg-card">
-            <div className="pg-card-head">
-              <h2>{t('accueil.upcoming')}</h2>
-              <Link className="home-link" to="/bills">{t('accueil.bills')} <ArrowRight size={14} /></Link>
-            </div>
-            {visibleUpcoming.length === 0 ? (
-              <p className="pg-empty">{t('accueil.nothing_expected_in_next_14')}</p>
-            ) : (
-              <ul className="home-list">
-                {visibleUpcoming.map((item) => {
-                  const [, m, d] = item.date.split('-');
-                  return (
-                    <li key={item.key}>
-                      <Link className="home-item" to={item.to}>
-                        <span className={item.late ? 'home-date late' : 'home-date'}>{d}<small>{monthShort(Number(m))}</small></span>
-                        <span className="home-item-label">
-                          <span title={item.label}>{item.label}</span>
-                          <small>{item.sub}</small>
-                        </span>
-                        <strong className={item.amount >= 0 ? 'income' : item.late ? 'expense' : undefined}>
-                          {item.approx ? '≈ ' : item.amount >= 0 ? '+' : '−'}{moneyFmt(Math.abs(item.amount), item.currency)}
-                        </strong>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {activeExpenseRecurring.length > 0 && (
-              <p className="home-foot">
-                {t('accueil.subscriptions')} <strong>{money(subTotals.monthly)}</strong> / {t('accueil.months')}
-                {subTotals.periodic > 0 && <> · <strong>{money(subTotals.periodic)}</strong> / {t('accueil.yr')}</>}
-                {biggestSub && <> · {t('accueil.the_most_expensive')} : {biggestSub.r.description} ({money(biggestSub.report)}{biggestSub.unit})</>}
-              </p>
-            )}
           </div>
         </div>
 
@@ -368,6 +386,8 @@ export function Dashboard({ summary, transactions, budgets, recurring, billsStat
           </div>
         </div>
       </div>
+
+      {!empty && <HomeOptions plan={plan} />}
     </section>
   );
 }

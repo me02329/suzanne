@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { cashPlan, cardCycle, cents, ofKind, shiftMonth, type PlanKind } from '@suzanne/shared';
@@ -9,9 +9,13 @@ import type { Context } from './usePlan';
 
 type Scenario = PlanKind<'cash'>['scenario'];
 
-export function Cash({ p, today, save, compact }: Context & { compact?: boolean }) {
+/** Comptes sur lesquels on peut dire « il te reste tant à dépenser ». */
+export const spendable = (p: Context['p']) => p.accounts.filter((a) => a.type === 'checking' || a.type === 'cash');
+
+/** `children` : complément de la version courte (accueil). */
+export function Cash({ p, today, save, compact, children }: Context & { compact?: boolean; children?: ReactNode }) {
   const { t } = useTranslation();
-  const accounts = p.accounts.filter((a) => a.type === 'checking' || a.type === 'cash');
+  const accounts = spendable(p);
   const pref = ofKind(p, 'cash')[0];
   const [id, pick] = useState(pref?.account);
   const [settings, openSettings] = useState(false);
@@ -35,7 +39,7 @@ export function Cash({ p, today, save, compact }: Context & { compact?: boolean 
       <p>{a.name} · {result.available >= 0 ? explain[scenario] : t('pilotage.transfer')}</p>
     </>
   );
-  if (compact) return <article className="pilot-card">{main}</article>;
+  if (compact) return <article className="pilot-card">{main}{children}</article>;
   const others = accounts.filter((x) => x.id !== a.id);
   return (
     <article className="pilot-card">

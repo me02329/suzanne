@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Account } from '@suzanne/shared';
-import { hiddenPages, pageInUse, visibleTabs, type UsageData } from './features';
-import { navSections } from './nav';
+import { hiddenPages, menuTabs, pageInUse, tabViews, visibleTabs, type UsageData } from './features';
+import { menuSections, navItems, navSections, normalizeTab, tabFromPath, type Tab } from './nav';
 
 const data = (types: Account['type'][], extra: Partial<UsageData> = {}): UsageData => ({
   use: { version: 'v', shown: [], sharing: false },
@@ -35,5 +35,35 @@ describe('pages affichées seulement si elles servent', () => {
   it('la page ouverte garde son onglet, à sa place', () => {
     expect(shownTabs(data(['checking']), 'accounts')).toEqual(['accounts']);
     expect(shownTabs(data(['checking']), 'loans')).toEqual(['accounts', 'loans']);
+  });
+});
+
+const NOTHING = data(['checking']);
+const ALL = data(['checking', 'pea', 'loan'], { use: { version: 'v', shown: [], sharing: true } });
+const labels = (d: UsageData, current: Tab) => {
+  const section = navSections.find((s) => s.tabs.some((x) => x.tab === current))!;
+  return menuTabs(visibleTabs(section, hiddenPages(d), current), current);
+};
+
+describe('onglets regroupés', () => {
+  it('13 onglets pour un profil simple, 16 quand tout sert', () => {
+    const count = (d: UsageData) => menuSections.reduce((n, s) => n + menuTabs(visibleTabs(s, hiddenPages(d), s.tabs[0]!.tab), s.tabs[0]!.tab).length, 0);
+    expect([count(NOTHING), count(ALL)]).toEqual([13, 16]);
+  });
+  it('toute page garde un onglet actif quand elle est ouverte, et un seul', () => {
+    for (const { tab } of navItems) expect(labels(NOTHING, tab).filter((x) => x.active)).toHaveLength(1);
+  });
+  it('une vue ouvre l’onglet commun, et montre ses voisines', () => {
+    const ops = navSections.find((s) => s.id === 'ops')!;
+    expect(labels(NOTHING, 'rules')).toContainEqual({ tab: 'categories', label: 'ui.group.sorting', active: true });
+    expect(tabViews(ops.tabs, 'rules').map((v) => [v.tab, v.active])).toEqual([['categories', false], ['rules', true], ['tags', false]]);
+    expect(tabViews(ops.tabs, 'transactions')).toEqual([]);
+  });
+  it('guide et alertes : un onglet seulement une fois ouverts', () => {
+    expect(labels(NOTHING, 'settings').map((x) => x.tab)).toEqual(['tools', 'settings']);
+    expect(labels(NOTHING, 'guide').map((x) => x.tab)).toEqual(['tools', 'settings', 'guide']);
+  });
+  it('les anciennes adresses mènent aux échéances', () => {
+    expect([tabFromPath('/bills'), tabFromPath('/recurring'), normalizeTab('bills')]).toEqual(['schedule', 'schedule', 'schedule']);
   });
 });

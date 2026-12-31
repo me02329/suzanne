@@ -41,12 +41,11 @@ Interface en **français et en anglais**, pensée d'abord pour le mobile.
 </table>
 
 <details>
-<summary>Plus de captures (prêts, objectifs, récurrents, factures, à vérifier, catégories, tags, mobile)</summary>
+<summary>Plus de captures (prêts, objectifs, échéances, à vérifier, catégories, tags, mobile)</summary>
 
 ![Prêts](docs/screenshots/loans.png)
 ![Objectifs](docs/screenshots/goals.png)
-![Récurrents](docs/screenshots/recurring.png)
-![Factures](docs/screenshots/bills.png)
+![Échéances](docs/screenshots/schedule.png)
 ![À vérifier](docs/screenshots/anomalies.png)
 ![Catégories](docs/screenshots/categories.png)
 ![Tags](docs/screenshots/tags.png)
@@ -92,7 +91,7 @@ Interface en **français et en anglais**, pensée d'abord pour le mobile.
 
 **Planifier**
 - **Budget du mois** et « reste à vivre » par jour, **enveloppes** par catégorie avec report, plafonds suggérés d'après la médiane des 6 derniers mois, **provisions** pour lisser les grosses dépenses annuelles.
-- **Récurrents** (loyer, salaire, abonnements) générés automatiquement, **factures** à fourchette de montant vérifiées chaque mois, **prévisions** du solde, **objectifs** d'épargne.
+- **Échéances** : montants fixes (loyer, salaire, abonnements) générés automatiquement, factures à montant variable vérifiées chaque mois ; **prévisions** du solde, **objectifs** d'épargne.
 
 **Patrimoine et placements**
 - Valeur nette et historique, par compte et par type ; **rendement global** du patrimoine (gains hors versements, annualisé).
@@ -107,7 +106,7 @@ Interface en **français et en anglais**, pensée d'abord pour le mobile.
 - **Assistant IA** optionnel (OpenAI ou endpoint compatible, Ollama…) : il lit tes données et propose des actions que tu confirmes. Ta question et les données utiles (comptes, montants, libellés) partent chez le fournisseur choisi ; avec Ollama en local, elles ne sortent pas de chez toi.
 - **Sauvegardes** : automatique quotidienne (14 gardées) et manuelle, export JSON complet réimportable sans doublon, export sur mesure, CSV pour tableur.
 - Plusieurs profils, recherche globale, raccourcis clavier, thème clair / sombre, interface responsive.
-- Navigation par question : Accueil (ça va ?), Opérations (que s'est-il passé ?), Comptes (où est mon argent ?), Analyse, Planifier, Réglages (données, profils, préférences).
+- Navigation par question : Accueil (ça va ?), Opérations (que s'est-il passé ?), Comptes (où est mon argent ?), Planifier (qu'est-ce qui arrive ?), Analyse (qu'est-ce que ça dit ?), Réglages. 13 à 16 onglets selon ce que tu utilises.
 
 ## Démarrage rapide
 

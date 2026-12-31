@@ -10,22 +10,32 @@ import {
 } from 'lucide-react';
 import type { SearchResult } from '@suzanne/shared';
 
-export type Tab = 'dashboard' | 'wealth' | 'assistant' | 'transactions' | 'statistics' | 'accounts' | 'categories' | 'budgets' | 'recurring' | 'bills' | 'goals' | 'investments' | 'alerts' | 'anomalies' | 'rules' | 'tools' | 'users' | 'settings' | 'tags' | 'forecast' | 'health' | 'simulator' | 'loans' | 'diversification' | 'guide' | 'sharing' | 'features';
+export type Tab = 'dashboard' | 'wealth' | 'assistant' | 'transactions' | 'statistics' | 'accounts' | 'categories' | 'budgets' | 'schedule' | 'goals' | 'investments' | 'alerts' | 'anomalies' | 'rules' | 'tools' | 'users' | 'settings' | 'tags' | 'forecast' | 'health' | 'simulator' | 'loans' | 'diversification' | 'guide' | 'sharing' | 'features';
 
-// Navigation à deux niveaux : 7 sections (barre latérale / barre du bas) et des
-// onglets à l'intérieur de chaque section. Une question par section (ADR 0006) :
+// Navigation (ADR 0006) : une section = une question ; dans une section, des
+// onglets ; dans un onglet, parfois plusieurs vues d'un même sujet (`group`).
 // Accueil « ça va ? », Opérations « que s'est-il passé ? », Comptes « où est mon
-// argent ? », Analyse « qu'est-ce que ça dit ? », Planifier « qu'est-ce qui
-// arrive, où je vais ? ». Chaque onglet garde sa propre
-// URL (/budgets, /bills…) : les liens existants restent valides.
+// argent ? », Planifier « qu'est-ce qui arrive ? », Analyse « qu'est-ce que ça
+// dit ? ». Chaque page garde sa propre URL : les liens existants restent valides.
 // Les libellés sont des clés de traduction (catalogue ui.csv), affichées avec t().
+export interface NavPage {
+  tab: Tab;
+  /** Nom de la page (titre, recherche, page Fonctions). */
+  label: string;
+  /** Onglet partagé avec d'autres pages : son libellé. */
+  group?: string;
+  /** Nom de la vue dans l'onglet, quand il diffère du nom de la page. */
+  view?: string;
+  /** Ouverte par un bouton ou un lien (« ? », Mes alertes) : pas d'onglet, sauf une fois ouverte. */
+  quiet?: true;
+}
 export interface NavSection {
   id: string;
   label: string;
   /** Libellé court pour la barre d'onglets mobile. */
   short: string;
   icon: React.ReactNode;
-  tabs: Array<{ tab: Tab; label: string }>;
+  tabs: NavPage[];
 }
 
 const icon = (C: typeof House) => React.createElement(C, { size: 20, strokeWidth: 1.75 });
@@ -33,7 +43,7 @@ const icon = (C: typeof House) => React.createElement(C, { size: 20, strokeWidth
 export const navSections: NavSection[] = [
   {
     id: 'home', label: 'ui.nav.home', short: 'ui.nav.home', icon: icon(House),
-    tabs: [{ tab: 'dashboard', label: 'ui.tab.dashboard' }, { tab: 'alerts', label: 'ui.tab.alerts' }],
+    tabs: [{ tab: 'dashboard', label: 'ui.tab.dashboard' }, { tab: 'alerts', label: 'ui.tab.alerts', quiet: true }],
   },
   {
     id: 'ops', label: 'ui.nav.ops', short: 'ui.nav.ops', icon: icon(ArrowLeftRight),
@@ -41,9 +51,9 @@ export const navSections: NavSection[] = [
     tabs: [
       { tab: 'transactions', label: 'ui.tab.transactions' },
       { tab: 'anomalies', label: 'ui.tab.anomalies' },
-      { tab: 'categories', label: 'ui.tab.categories' },
-      { tab: 'rules', label: 'ui.tab.rules' },
-      { tab: 'tags', label: 'ui.tab.tags' },
+      { tab: 'categories', label: 'ui.tab.categories', group: 'ui.group.sorting' },
+      { tab: 'rules', label: 'ui.tab.rules', group: 'ui.group.sorting' },
+      { tab: 'tags', label: 'ui.tab.tags', group: 'ui.group.sorting' },
       { tab: 'sharing', label: 'ui.tab.sharing' },
     ],
   },
@@ -60,21 +70,20 @@ export const navSections: NavSection[] = [
     id: 'plan', label: 'ui.nav.plan', short: 'ui.nav.plan', icon: icon(CalendarRange),
     tabs: [
       { tab: 'budgets', label: 'ui.tab.budgets' },
-      { tab: 'recurring', label: 'ui.tab.recurring' },
-      { tab: 'bills', label: 'ui.tab.bills' },
-      { tab: 'forecast', label: 'ui.tab.forecast' },
+      { tab: 'schedule', label: 'ui.tab.schedule' },
+      { tab: 'forecast', label: 'ui.tab.forecast', group: 'ui.tab.forecast', view: 'ui.view.coming_months' },
+      { tab: 'simulator', label: 'ui.tab.simulator', group: 'ui.tab.forecast' },
       { tab: 'goals', label: 'ui.tab.goals' },
-      { tab: 'simulator', label: 'ui.tab.simulator' },
     ],
   },
   // « Qu'est-ce que ça dit ? » : tout ce qui agrège plusieurs comptes.
   {
     id: 'analysis', label: 'ui.nav.analysis', short: 'ui.nav.analysis', icon: icon(PieChart),
     tabs: [
-      { tab: 'statistics', label: 'ui.tab.statistics' },
-      { tab: 'wealth', label: 'ui.tab.wealth' },
-      { tab: 'diversification', label: 'ui.tab.diversification' },
-      { tab: 'health', label: 'ui.tab.health' },
+      { tab: 'statistics', label: 'ui.tab.statistics', group: 'ui.group.spending' },
+      { tab: 'health', label: 'ui.tab.health', group: 'ui.group.spending' },
+      { tab: 'wealth', label: 'ui.tab.wealth', group: 'ui.tab.wealth', view: 'ui.view.evolution' },
+      { tab: 'diversification', label: 'ui.tab.diversification', group: 'ui.tab.wealth' },
     ],
   },
   { id: 'assistant', label: 'ui.nav.assistant', short: 'ui.nav.assistant', icon: icon(Sparkles), tabs: [{ tab: 'assistant', label: 'ui.tab.assistant' }] },
@@ -84,23 +93,22 @@ export const navSections: NavSection[] = [
     // import, export, sauvegardes), profils, préférences.
     tabs: [
       { tab: 'tools', label: 'ui.tab.data' },
-      { tab: 'users', label: 'ui.tab.users' },
-      { tab: 'settings', label: 'ui.tab.settings' },
-      { tab: 'features', label: 'ui.tab.features' },
-      { tab: 'guide', label: 'ui.tab.guide' },
+      { tab: 'settings', label: 'ui.tab.settings', group: 'ui.tab.settings', view: 'ui.view.general' },
+      { tab: 'users', label: 'ui.tab.users', group: 'ui.tab.settings' },
+      { tab: 'features', label: 'ui.tab.features', group: 'ui.tab.settings' },
+      { tab: 'guide', label: 'ui.tab.guide', quiet: true },
     ],
   },
 ];
 
 /** Pages dont le contenu dépend du mois sélectionné (sélecteur affiché). */
-export const MONTH_TABS = new Set<Tab>(['dashboard', 'health', 'alerts', 'transactions', 'budgets', 'bills', 'assistant', 'sharing']);
+export const MONTH_TABS = new Set<Tab>(['dashboard', 'health', 'alerts', 'transactions', 'budgets', 'schedule', 'assistant', 'sharing']);
 
-/** Barre du bas du téléphone : cinq sections nommées ; les autres dans « Plus ». */
-export const mainSections = navSections.filter((s) => s.id !== 'assistant' && s.id !== 'settings');
-export const moreSections = navSections.filter((s) => !mainSections.includes(s));
+/** Sections du menu (barre latérale, barre du bas). L'assistant s'ouvre depuis l'en-tête de toute page. */
+export const menuSections = navSections.filter((s) => s.id !== 'assistant');
 
 /** Pages complétées par le pilotage (toujours APRÈS leur contenu). */
-export const PLANNING_PAGES = ['/dashboard', '/forecast', '/sharing', '/loans', '/anomalies'];
+export const PLANNING_PAGES = ['/forecast', '/sharing', '/loans', '/anomalies'];
 
 export const navItems = navSections.flatMap((section) => section.tabs.map((t) => ({ ...t, section })));
 
@@ -131,8 +139,9 @@ export function pathForTab(tab: Tab): string {
 
 // Derives the active tab from a pathname; unknown paths fall back to dashboard.
 // Anciennes adresses rangées ailleurs : /bank (dont le retour de la banque
-// /bank/callback) appartient désormais à l'onglet Données.
-const TAB_ALIASES: Record<string, Tab> = { bank: 'tools' };
+// /bank/callback) appartient désormais à l'onglet Données ; récurrents et
+// factures sont réunis dans Échéances.
+const TAB_ALIASES: Record<string, Tab> = { bank: 'tools', recurring: 'schedule', bills: 'schedule' };
 
 export function tabFromPath(pathname: string): Tab {
   const segment = pathname.replace(/^\/+/, '').split('/')[0] ?? '';
@@ -141,5 +150,5 @@ export function tabFromPath(pathname: string): Tab {
 
 // Guards a tab value read from localStorage.
 export function normalizeTab(value: string): Tab {
-  return TAB_SET.has(value) ? (value as Tab) : 'dashboard';
+  return TAB_SET.has(value) ? (value as Tab) : TAB_ALIASES[value] ?? 'dashboard';
 }

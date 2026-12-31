@@ -13,10 +13,8 @@ keys,fr,en
 "pilotage.no_result","Aucune dépense ne correspond.","No matching expense."
 "pilotage.pick_expense","Choisis d’abord une dépense dans la liste.","Pick an expense from the list first."
 "pilotage.expense","Dépense","Expense"
-"pilotage.cash","Disponible d’ici la paie","Available until payday"
-"pilotage.review","Points à vérifier","Items to review"
 "pilotage.report","Bilan du mois passé","Last month in review"
-"pilotage.custom","Choisir ces encadrés","Choose these boxes"
+pilotage.custom,Personnaliser l’accueil,Customise the home page
 "pilotage.up","Monter","Move up"
 "pilotage.review_count_one","{{count}} point à vérifier : échéance ou suggestion","{{count}} item to review: due payment or suggestion"
 "pilotage.review_count_other","{{count}} points à vérifier : échéances et suggestions","{{count}} items to review: due payments and suggestions"

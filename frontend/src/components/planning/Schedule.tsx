@@ -50,7 +50,7 @@ export function Schedule({ p, save, today }: Context) {
       <p>{t('pilotage.schedule_why')}</p>
       {!model && (
         <ol className="pilot-steps">
-          <li>{t('pilotage.step_transfer')} <Link to="/recurring">{t('pilotage.loan_rec')}</Link></li>
+          <li>{t('pilotage.step_transfer')} <Link to="/schedule?add=fixed">{t('pilotage.loan_rec')}</Link></li>
           <li>{t('pilotage.step_terms')}</li>
         </ol>
       )}

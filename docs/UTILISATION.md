@@ -2,7 +2,7 @@
 
 Ce guide explique comment utiliser suzanne au quotidien pour suivre comptes, dépenses, revenus et budgets. Il s'adresse à l'utilisateur final ; pour l'installation, le déploiement et l'API, voir le [README](../README.md).
 
-Situation par situation (mensualité de prêt, virement entre tes comptes, remboursement, synchro bancaire…), voir aussi le [guide des cas d'usage](GUIDE.md), affiché dans l'app sous Réglages › Guide.
+Situation par situation (mensualité de prêt, virement entre tes comptes, remboursement, synchro bancaire…), voir aussi le [guide des cas d'usage](GUIDE.md), affiché dans l'app par le bouton « ? », en haut de chaque page.
 
 ## Sommaire
 
@@ -44,8 +44,8 @@ Il n'y a **pas de page de connexion**. Si tu atteins l'application, tu peux cons
 | **Tag** | Étiquette libre, multi-valeurs, utile pour croiser les opérations sans changer la catégorie. | *Tags* |
 | **Budget** | Limite mensuelle associée à une catégorie. | *Budgets* |
 | **Relevé de solde** | Solde réel d'un compte à une date donnée. | *Comptes* |
-| **Récurrent** | Opération régulière à générer automatiquement. | *Récurrents* |
-| **Facture attendue** | Dépense récurrente attendue avec une **fourchette de montant** (ex : électricité 80–130 €), rapprochée automatiquement des opérations réelles. | *Factures* |
+| **Récurrent** | Échéance à **montant fixe** : Suzanne génère l'opération. | *Échéances* |
+| **Facture attendue** | Échéance à **montant variable**, avec une fourchette (ex : électricité 80–130 €), rapprochée automatiquement des opérations réelles. | *Échéances* |
 | **Objectif** | Réserve ou projet d'épargne avec cible, progression et historique des versements. | *Objectifs* |
 | **Pointage** | Marque une opération comme rapprochée du relevé bancaire (✓). | *Journal* et détail d'un compte |
 | **Règle** | Mot du libellé qui classe ou tague une opération à l'import et à la synchronisation. | *Règles* |
@@ -60,7 +60,7 @@ Les dépenses diminuent le solde, les revenus l'augmentent, et les virements dé
 3. **Catégories et tags** — vérifie les catégories de départ, puis ajoute les tags qui te serviront à filtrer autrement : perso/pro, vacances, enfant, remboursable, etc.
 4. **Journal** — commence par le mois courant ou importe ton historique via CSV.
 5. **Budgets** — définis les limites mensuelles des catégories importantes.
-6. **Récurrents** — saisis les revenus et charges fixes pour alimenter les abonnements, la santé financière et les prévisions.
+6. **Échéances** — saisis les revenus et charges qui reviennent pour alimenter les abonnements, la santé financière et les prévisions.
 7. **Relevés de solde** — saisis les soldes réels si tu veux fiabiliser le suivi patrimonial.
 
 Le seed crée un utilisateur, un compte courant et un jeu de catégories de base. Tu peux tout adapter ensuite.
@@ -111,9 +111,15 @@ Le bouton ✓ marque une opération comme **pointée**, c'est-à-dire vérifiée
 
 ## 6. Lire le tableau de bord
 
-Le tableau de bord est centré sur le mois sélectionné dans la barre supérieure.
+L'accueil commence par trois blocs, valables aujourd'hui :
 
-Tu y retrouves :
+- **ce que tu peux dépenser** jusqu'à la prochaine paie, et ce qu'il reste des budgets du mois ;
+- **À venir** : factures en retard et échéances des 14 prochains jours ;
+- **À regarder** : alertes, opérations à classer, suggestions. Vide, il dit « Rien à signaler ».
+
+**Personnaliser l'accueil**, en bas de page, masque ou réordonne ces blocs.
+
+La suite est centrée sur le mois sélectionné dans la barre supérieure. Tu y retrouves :
 
 - les totaux **revenus**, **dépenses** et **net** ;
 - le solde estimé et le patrimoine net selon les comptes ;
@@ -122,7 +128,7 @@ Tu y retrouves :
 - la ventilation des dépenses par catégorie ;
 - les flux mensuels et annuels.
 
-La devise d'affichage se choisit dans le menu latéral (sur mobile : Plus › Préférences). Les montants sont convertis pour les vues de reporting quand les comptes utilisent plusieurs devises.
+La devise d'affichage se choisit dans le menu latéral (sur mobile : Réglages › Préférences). Les montants sont convertis pour les vues de reporting quand les comptes utilisent plusieurs devises.
 
 Depuis la page **Comptes**, clique sur un compte pour ouvrir son détail : historique de solde, mouvements récents, relevés de solde et plafond restant pour les livrets réglementés en euros.
 
@@ -134,7 +140,7 @@ Le détail d'un compte affiche aussi le **solde pointé** : solde initial + opé
 
 ### Prévisions
 
-L'onglet **Prévisions** projette le solde liquide sur 30 jours, 60 jours, 90 jours, 6 mois ou 12 mois.
+La vue **Planifier › Prévisions › Prochains mois** projette le solde liquide sur 30 jours, 60 jours, 90 jours, 6 mois ou 12 mois.
 
 Il se base sur :
 
@@ -146,7 +152,7 @@ Il sert surtout à repérer une baisse future : salaire attendu, loyer, abonneme
 
 ### Santé financière
 
-L'onglet **Santé financière** donne des ratios synthétiques :
+La vue **Analyse › Dépenses et épargne › Santé** donne des ratios synthétiques :
 
 - taux d'épargne courant et moyen ;
 - fonds d'urgence exprimé en mois de dépenses ;
@@ -158,7 +164,7 @@ Ces indicateurs ne remplacent pas le détail des opérations : ils donnent une l
 
 ## 8. Utiliser les statistiques
 
-L'onglet **Statistiques** analyse les dépenses sur une plage longue : 3 mois, 6 mois, 12 mois, 2 ans ou tout l'historique.
+La vue **Analyse › Dépenses et épargne › Statistiques** analyse les dépenses sur une plage longue : 3 mois, 6 mois, 12 mois, 2 ans ou tout l'historique.
 
 Il affiche :
 
@@ -169,19 +175,23 @@ Il affiche :
 
 L'option **Répartir seulement les dépenses avec catégorie** s'applique aux analyses par catégorie et marchand. Le graphique d'évolution mensuelle reste volontairement basé sur toutes les dépenses pour refléter le niveau réel de sortie d'argent.
 
-## 9. Budgets, récurrents, factures attendues et objectifs
+## 9. Budgets, échéances et objectifs
 
 ### Budgets
 
 Associe une limite mensuelle à une catégorie. Le suivi se base sur les opérations du mois sélectionné. Les budgets sont utiles pour les postes variables : courses, restaurants, loisirs, shopping.
 
-### Récurrents
+### Échéances
+
+Tout ce qui revient est dans **Planifier › Échéances**. **Ajouter une échéance** demande seulement si le montant est toujours le même (un récurrent) ou s'il change (une facture attendue).
+
+#### Montant fixe : les récurrents
 
 Crée les charges et revenus réguliers : loyer, abonnements, salaire, assurances. Le bouton de génération crée les opérations attendues sur les comptes non synchronisés. Sur un compte lié à la banque, une échéance reste en attente jusqu’au rapprochement ou à la décision de la passer. Consulte **À vérifier** pour les rapprochements ambigus. Une opération réelle peut ensuite être liée à son récurrent.
 
 La page regroupe aussi les abonnements par cadence : hebdomadaire, mensuelle, annuelle. Cela évite de lisser artificiellement une dépense annuelle dans un mois où elle ne passe pas réellement.
 
-### Factures attendues
+#### Montant variable : les factures attendues
 
 Les récurrents créent des opérations à montant fixe ; les **factures attendues** font l'inverse : elles surveillent que les vraies opérations arrivent bien. Une facture définit :
 
@@ -189,7 +199,7 @@ Les récurrents créent des opérations à montant fixe ; les **factures attendu
 - une **première échéance** qui ancre la cadence (mensuelle, trimestrielle, semestrielle, annuelle) et le jour attendu dans le mois ;
 - un **mot du libellé bancaire** : la facture est payée quand une dépense du mois le contient (ex : `EDF`). S'il est vide, Suzanne cherche le nom de la facture. Compte et catégorie peuvent restreindre la recherche.
 
-Chaque mois dû, l'onglet **Factures** affiche le statut : **payée** (dans la fourchette), **payée hors fourchette** (montant anormal à vérifier), **à venir**, ou **en retard** (échéance dépassée sans paiement). L'en-tête résume le mois : factures payées sur attendues, total payé vs attendu.
+Chaque mois dû, le bloc **Montant variable** affiche le statut : **payée** (dans la fourchette), **payée hors fourchette** (montant anormal à vérifier), **à venir**, ou **en retard** (échéance dépassée sans paiement). Il résume aussi le mois : factures payées sur attendues, total payé et reste à payer.
 
 Si une facture payée n'est pas détectée, ajuste ce mot pour qu'il corresponde au libellé bancaire réel de l'opération.
 
@@ -231,7 +241,7 @@ Restaurer une sauvegarde n'écrase rien et ne crée pas de doublon : seules les 
 
 ## 11. Multi-utilisateurs, recherche et assistant
 
-Le sélecteur de profil du menu latéral (sur mobile : Plus › Préférences) change le profil courant. Chaque utilisateur a ses propres comptes, catégories, opérations, budgets et objectifs.
+Le sélecteur de profil du menu latéral (sur mobile : Réglages › Préférences) change le profil courant. Chaque utilisateur a ses propres comptes, catégories, opérations, budgets et objectifs.
 
 La recherche globale permet de retrouver rapidement :
 
@@ -243,9 +253,11 @@ La recherche globale permet de retrouver rapidement :
 
 Cliquer sur un résultat t'amène dans l'onglet concerné.
 
-**Placements**, **Prêts** et **Partage** n'apparaissent dans le menu que s'ils servent : un compte de placement ou une position, un emprunt ou un prêt accordé, un partage réglé. Pour en afficher un avant, ouvre **Réglages › Fonctions** (ou « Autres fonctions », à droite des onglets), qui liste aussi toutes les pages et leur rôle. La recherche et les anciens liens les ouvrent dans tous les cas.
+Certains onglets réunissent plusieurs vues d'un même sujet, à choisir juste dessous : **Classement** (catégories, règles, tags), **Prévisions** (prochains mois, simulateur), **Dépenses et épargne** (statistiques, santé), **Patrimoine** (évolution, diversification), **Préférences** (général, profils, fonctions).
 
-L'**assistant IA** est optionnel. Il peut analyser les données, chercher des opérations et proposer certaines actions. Les écritures ne sont pas appliquées directement : l'interface demande toujours une confirmation.
+**Placements**, **Prêts** et **Partage** n'apparaissent dans le menu que s'ils servent : un compte de placement ou une position, un emprunt ou un prêt accordé, un partage réglé. Pour en afficher un avant, ouvre **Réglages › Préférences › Fonctions** (ou « Autres fonctions », à droite des onglets), qui liste aussi toutes les pages et leur rôle. La recherche et les anciens liens les ouvrent dans tous les cas.
+
+L'**assistant IA** s'ouvre avec le bouton ✦ en haut de chaque page. Il est optionnel. Il peut analyser les données, chercher des opérations et proposer certaines actions. Les écritures ne sont pas appliquées directement : l'interface demande toujours une confirmation.
 
 Ta question et les données utiles pour y répondre (comptes, montants, libellés) sont envoyées au fournisseur d'IA que tu as choisi. La configuration se fait via les variables d'environnement ou dans **Réglages › Préférences**. Si aucune clé n'est configurée, l'application reste utilisable sans assistant.
 

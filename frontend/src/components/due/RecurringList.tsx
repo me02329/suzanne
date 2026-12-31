@@ -1,17 +1,16 @@
-import { FormEvent, useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { CalendarClock, ChevronDown, ChevronRight, PauseCircle, Pencil, PlayCircle, Plus, SkipForward, Trash2 } from 'lucide-react';
 import { nextRecurringOccurrence, type Account, type Category, type DashboardSummary, type RecurringFrequency, type RecurringTransaction } from '@suzanne/shared';
-import { api } from '../lib/api';
-import { pickableAccounts } from '../lib/account';
-import { numberOrNull } from '../lib/forms';
-import { formatRelativeDate, money, recurringFrequencyLabel } from '../lib/format';
-import { cadenceTotals, groupByCadence, type CadenceGroup } from '../lib/subscriptions';
-import { usePersistedState } from '../lib/storage';
-import { Modal } from '../components/Modal';
-import { RowMenu } from '../components/ui/RowMenu';
-import { amountInputValue, positiveAmount } from '../components/home/amount';
-import type { Run } from '../lib/run';
-import '../styles/pages/plan.css';
+import { api } from '../../lib/api';
+import { pickableAccounts } from '../../lib/account';
+import { numberOrNull } from '../../lib/forms';
+import { formatRelativeDate, money, recurringFrequencyLabel } from '../../lib/format';
+import { cadenceTotals, groupByCadence, type CadenceGroup } from '../../lib/subscriptions';
+import { usePersistedState } from '../../lib/storage';
+import { Modal } from '../Modal';
+import { RowMenu } from '../ui/RowMenu';
+import { amountInputValue, positiveAmount } from '../home/amount';
+import type { Run } from '../../lib/run';
 import { useTranslation } from 'react-i18next';
 
 const MONTHS = [
@@ -19,7 +18,8 @@ const MONTHS = [
   'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre',
 ].map((label, i) => ({ value: i + 1, label }));
 
-export function Recurring({ userId, recurring, accounts, categories, categoryById, accountById, summary, reportCurrency, run }: {
+/** Échéances à montant fixe : ce qu'elles pèsent par mois, puis la liste. */
+export function RecurringList({ userId, recurring, accounts, categories, categoryById, accountById, summary, reportCurrency, run, adding, onAdd, onAdded, children }: {
   userId: number;
   recurring: RecurringTransaction[];
   accounts: Account[];
@@ -29,10 +29,15 @@ export function Recurring({ userId, recurring, accounts, categories, categoryByI
   summary: DashboardSummary | null;
   reportCurrency: string;
   run: Run;
+  /** Formulaire d'ajout ouvert par la page. */
+  adding: boolean;
+  onAdd: () => void;
+  onAdded: () => void;
+  /** Échéances à montant variable, entre le résumé et la liste. */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
-  // null = fermé ; 'new' = création ; sinon édition.
-  const [form, setForm] = useState<'new' | RecurringTransaction | null>(null);
+  const [editing, setEditing] = useState<RecurringTransaction | null>(null);
   const [collapsed, setCollapsed] = usePersistedState<Record<string, boolean>>('recurring_groups_collapsed', {});
   const toggleGroup = (key: string) => setCollapsed({ ...collapsed, [key]: !collapsed[key] });
   const displayCurrency = summary?.currency ?? reportCurrency;
@@ -77,7 +82,7 @@ export function Recurring({ userId, recurring, accounts, categories, categoryByI
                 account={accountById.get(r.account_id ?? -1)}
                 toAccount={accountById.get(r.to_account_id ?? -1)}
                 category={categoryById.get(r.category_id ?? -1)}
-                onEdit={() => setForm(r)}
+                onEdit={() => setEditing(r)}
                 onSkip={() => void run(() => api.skipRecurring(userId, r.id), 'Prochaine occurrence sautée')}
                 onToggleActive={() => void run(() => api.updateRecurring(userId, r.id, { active: !r.active }), r.active ? 'Récurrent mis en pause' : 'Récurrent réactivé')}
                 onDelete={() => void run(() => api.deleteRecurring(userId, r.id), 'Récurrent supprimé')}
@@ -90,7 +95,7 @@ export function Recurring({ userId, recurring, accounts, categories, categoryByI
   });
 
   return (
-    <section className="pg recurring-page">
+    <>
       <div className="pg-hero">
         <div>
           <span className="pg-kicker">{t('operations.recurring.recurring_charges')}</span>
@@ -105,21 +110,26 @@ export function Recurring({ userId, recurring, accounts, categories, categoryByI
           </p>
         </div>
         <div className="pg-toolbar-actions">
-          <button type="button" className="secondary" onClick={() => void run(() => api.generateRecurring(userId), 'Opérations du mois créées')}>
-            <CalendarClock size={16} />  {t('operations.recurring.generate_this_month')}
-          </button>
-          <button type="button" className="primary accent" onClick={() => setForm('new')}>
-            <Plus size={16} />  {t('operations.recurring.new_recurring_item')}
+          {activeCount > 0 && (
+            <button type="button" className="secondary" onClick={() => void run(() => api.generateRecurring(userId), 'Opérations du mois créées')}>
+              <CalendarClock size={16} />  {t('operations.recurring.generate_this_month')}
+            </button>
+          )}
+          <button type="button" className="primary accent" onClick={onAdd}>
+            <Plus size={16} />  {t('budgets.schedule.add')}
           </button>
         </div>
       </div>
 
-      <div className="pg-card">
-        <div className="pg-card-head"><h2>{t('operations.recurring.expenses')}</h2></div>
-        {expenseGroups.length > 0 ? renderGroups(expenseGroups, 'exp') : (
-          <p className="pg-empty"><strong>{t('operations.recurring.no_recurring_expenses')}</strong>{t('operations.recurring.add_rent_subscriptions_insurance_to')}</p>
-        )}
-      </div>
+      {children}
+
+      <span id="fixed" className="due-anchor" />
+      {expenseGroups.length > 0 && (
+        <div className="pg-card">
+          <div className="pg-card-head"><h2>{t('operations.recurring.expenses')}</h2></div>
+          {renderGroups(expenseGroups, 'exp')}
+        </div>
+      )}
 
       {transferGroups.length > 0 && (
         <div className="pg-card">
@@ -135,17 +145,17 @@ export function Recurring({ userId, recurring, accounts, categories, categoryByI
         </div>
       )}
 
-      {form && (
+      {(adding || editing) && (
         <RecurringFormModal
           userId={userId}
-          editing={form === 'new' ? null : form}
+          editing={editing}
           accounts={accounts}
           categories={categories}
           run={run}
-          onClose={() => setForm(null)}
+          onClose={() => { setEditing(null); onAdded(); }}
         />
       )}
-    </section>
+    </>
   );
 }
 

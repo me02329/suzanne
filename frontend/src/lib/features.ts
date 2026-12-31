@@ -1,5 +1,5 @@
 import { accountTypeGroup, OPTIONAL_PAGES, type Account, type Holding, type OptionalPage, type PageUse } from '@suzanne/shared';
-import type { NavSection, Tab } from './nav';
+import type { NavPage, NavSection, Tab } from './nav';
 
 export interface UsageData {
   /** null : pas encore lu, ou illisible. */
@@ -23,6 +23,28 @@ export function hiddenPages(data: UsageData): ReadonlySet<Tab> {
   return new Set(OPTIONAL_PAGES.filter((page) => !use.shown.includes(page) && !pageInUse(page, data)));
 }
 
-/** Onglets d'une section. La page ouverte y est toujours, même masquée ailleurs. */
-export const visibleTabs = (section: NavSection, hidden: ReadonlySet<Tab>, current: Tab) =>
-  section.tabs.filter(({ tab }) => tab === current || !hidden.has(tab));
+/** Pages d'une section au menu. La page ouverte y est toujours, même masquée ailleurs. */
+export const visibleTabs = (section: NavSection, hidden: ReadonlySet<Tab>, current: Tab): NavPage[] =>
+  section.tabs.filter((page) => page.tab === current || (!page.quiet && !hidden.has(page.tab)));
+
+export interface MenuTab { tab: Tab; label: string; active: boolean }
+
+/** Onglets d'une section : les vues d'un même sujet n'en font qu'un, qui ouvre la première. */
+export function menuTabs(pages: readonly NavPage[], current: Tab): MenuTab[] {
+  const out = new Map<string, MenuTab>();
+  for (const { tab, label, group } of pages) {
+    const key = group ?? tab;
+    const known = out.get(key);
+    if (known) known.active ||= tab === current;
+    else out.set(key, { tab, label: group ?? label, active: tab === current });
+  }
+  return [...out.values()];
+}
+
+/** Vues de l'onglet ouvert ; vide s'il n'en a qu'une. */
+export function tabViews(pages: readonly NavPage[], current: Tab): MenuTab[] {
+  const group = pages.find((page) => page.tab === current)?.group;
+  if (!group) return [];
+  const views = pages.filter((page) => page.group === group);
+  return views.length < 2 ? [] : views.map(({ tab, label, view }) => ({ tab, label: view ?? label, active: tab === current }));
+}

@@ -98,7 +98,7 @@ export function Review({ p, run, save, today, userId: u }: Context) {
       <article className="pilot-card">
         <div className="pilot-line">
           <h2>{t('pilotage.suggest')}</h2>
-          <Link to="/recurring">{t('pilotage.manage')}</Link>
+          <Link to="/schedule#fixed">{t('pilotage.manage')}</Link>
         </div>
         {total === 0 && <p>{t('pilotage.nothing')}</p>}
         {ORDER.map((kind) => {

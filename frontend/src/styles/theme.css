@@ -485,11 +485,26 @@ a.stat-link:hover { border-color: var(--border-strong); }
 .nav-choices button > span { flex: 1; min-width: 0; }
 .nav-choices button:hover, .nav-choices button.active { background: var(--surface-muted); }
 .nav-choices small { display: block; color: var(--muted); font-weight: 500; }
+/* Vues d'un même onglet, et question « Que veux-tu prévoir ? ». */
+.page-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 14px; }
+.view-switch { display: flex; flex-wrap: wrap; gap: 6px; }
+.view-switch button {
+  min-height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: transparent;
+  color: var(--muted); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+}
+.view-switch button:hover { color: var(--text); border-color: var(--border-strong); }
+.view-switch button[aria-current] { background: var(--surface); border-color: var(--text); color: var(--text); }
+.page-nav .plan-ask { margin: 0; }
+.view-switch + .plan-ask { margin-left: auto; }
 .plan-ask {
   display: inline-flex; align-items: center; gap: 8px; min-height: 36px; margin: 0 0 12px; padding: 0;
   border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
 }
 .plan-ask:hover { color: var(--text); }
+.topbar-ai { display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; }
+.topbar .topbar-ai { width: auto; padding: 0 10px; }
+.topbar-ai:hover, .topbar-ai.active { color: var(--text); }
+.topbar-ai.active { background: var(--surface-muted); }
 .topbar-help { display: inline-grid; place-items: center; color: var(--muted); }
 
 .mobile-settings { display: none; }
@@ -504,7 +519,7 @@ a.stat-link:hover { border-color: var(--border-strong); }
   .topbar { padding-top: calc(16px + env(safe-area-inset-top)); align-items: center; }
   .topbar-tools .search-box input { width: 100%; }
 
-  /* Barre du bas : cinq sections nommées et « Plus ». */
+  /* Barre du bas : les six sections, nommées. */
   .tabbar {
     position: fixed; inset: auto 0 0 0; z-index: 40;
     display: flex; align-items: center; gap: 2px;
@@ -538,6 +553,9 @@ a.stat-link:hover { border-color: var(--border-strong); }
   body { font-size: 15px; }
   .topbar { padding: calc(14px + env(safe-area-inset-top)) 16px 10px; gap: 10px; }
   .topbar-title h1 { font-size: 28px; }
+  .topbar .topbar-ai { padding: 0; width: 40px; }
+  .topbar-ai span { display: none; }
+  .view-switch button { min-height: 44px; }
   /* En-tête compact : titre + mois sur une ligne, recherche derrière une icône. */
   .topbar { flex-wrap: nowrap; }
   .topbar-tools { flex-wrap: nowrap; gap: 6px; }
