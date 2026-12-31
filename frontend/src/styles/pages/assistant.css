@@ -1,6 +1,6 @@
 /* Assistant — préfixe .ai-. Le surligneur n'est utilisé que pour « Envoyer ». */
 
-.ai { display: grid; gap: 12px; max-width: 860px; min-width: 0; }
+.ai { display: grid; gap: 12px; width: 100%; max-width: 860px; min-width: 0; margin-inline: auto; }
 
 .ai-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .ai-head h2 { margin: 0; font-size: 22px; }

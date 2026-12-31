@@ -147,12 +147,14 @@ h3 { font-size: 16px; font-weight: 560; }
 .rail-foot select,
 .rail-foot .theme-toggle { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.1); color: #f0ece0; }
 
-.main { margin-left: var(--rail-w); min-width: 0; }
+/* Grand écran : titre, onglets et contenu partagent une colonne centrée. Les
+   marges grandissent, le fond des onglets reste sur toute la largeur. */
+.main { margin-left: var(--rail-w); min-width: 0; --side: max(var(--gutter), calc((100% - 1600px) / 2)); }
 
 .topbar {
   position: relative;
   display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap;
-  padding: 26px var(--gutter) 14px;
+  padding: 26px var(--side) 14px;
 }
 .topbar-title { display: grid; gap: 6px; min-width: 0; }
 .topbar-kicker {
@@ -165,7 +167,7 @@ h3 { font-size: 16px; font-weight: 560; }
 .subnav {
   position: sticky; top: 0; z-index: 20;
   display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
-  padding: 0 var(--gutter);
+  padding: 0 var(--side);
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
@@ -190,8 +192,8 @@ h3 { font-size: 16px; font-weight: 560; }
 [data-theme="dark"] .subnav-tab.active::after { background: var(--accent); }
 
 .shell .content {
-  margin: 0; max-width: 1360px; width: auto;
-  padding: 22px var(--gutter) 64px;
+  margin: 0; max-width: none; width: auto;
+  padding: 22px var(--side) 64px;
 }
 
 /* Contrôles inline (profil / devise) */
