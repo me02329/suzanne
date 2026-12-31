@@ -603,3 +603,11 @@ a.stat-link:hover { border-color: var(--border-strong); }
 .dialog-message { margin: 0; font-size: 15.5px; line-height: 1.5; white-space: pre-line; }
 .dialog .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
 .primary.danger { background: var(--expense); border-color: transparent; color: #fff; }
+
+/* Très petits téléphones : en-tête sur une ligne, six sections lisibles. */
+@media (max-width: 360px) {
+  .topbar { column-gap: 0; }
+  .topbar-title h1 { font-size: 23px; }
+  .topbar .topbar-ai, .topbar .topbar-help, .topbar .topbar-search-toggle { width: 40px; }
+  .tabbar-item { font-size: 10px; letter-spacing: -0.03em; }
+}
