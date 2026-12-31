@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { Area, AreaChart, ResponsiveContainer, Tooltip } from 'recharts';
@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { currentMonthIso, formatMonth, formatMonthLong, formatRelativeDate, money as moneyFmt } from '../lib/format';
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { seriesColor, useChartTheme } from '../lib/chartTheme';
+import { budgetsApi, type BudgetOverview } from '../lib/api-budgets';
 import { CADENCE_META, cadenceAmount, cadenceOf, cadenceTotals } from '../lib/subscriptions';
 import { useBudgetStatus } from '../components/home/useBudgetStatus';
 import { TransactionList } from '../components/TransactionList';
@@ -55,6 +56,15 @@ export function Dashboard({ summary, transactions, budgets, recurring, billsStat
   const { t } = useTranslation();
   const navigate = useNavigate();
   const plan = usePlan(userId, run, dataVersion);
+  // Budget global du mois en cours : undefined = pas encore lu, null = aucun.
+  const [globalBudget, setGlobalBudget] = useState<BudgetOverview['global'] | undefined>(undefined);
+  useEffect(() => {
+    let cancelled = false;
+    budgetsApi.overview(userId, currentMonthIso(), reportCurrency)
+      .then((o) => { if (!cancelled) setGlobalBudget(o.global); })
+      .catch(() => { if (!cancelled) setGlobalBudget(undefined); });
+    return () => { cancelled = true; };
+  }, [userId, reportCurrency, dataVersion]);
   const allAccounts = useMemo(() => [...accountById.values()], [accountById]);
   const chartTheme = useChartTheme();
   const displayCurrency = summary?.currency ?? reportCurrency;
@@ -162,9 +172,14 @@ export function Dashboard({ summary, transactions, budgets, recurring, billsStat
 
   const empty = summary != null && netWorth === 0 && transactions.length === 0 && recurring.length === 0 && monthRows.every((r) => !r.income && !r.expenses);
 
-  const budgetLeft = budgetLimit - budgetSpent;
-  const budgetLine = !isCurrentMonth || budgetLimit <= 0 ? null
-    : budgetLeft >= 0 ? t('accueil.budgets_left', { left: money(budgetLeft), limit: money(budgetLimit) }) : t('accueil.budgets_over', { over: money(-budgetLeft) });
+  // Un seul « reste » : celui du budget global du mois s'il existe (même chiffre
+  // que la page Budgets et les alertes), sinon la somme des enveloppes.
+  const left = globalBudget ? globalBudget.remaining : budgetLimit - budgetSpent;
+  const limit = globalBudget ? globalBudget.amount_limit : budgetLimit;
+  const budgetLine = !isCurrentMonth || globalBudget === undefined || limit <= 0 ? null
+    : globalBudget
+      ? left >= 0 ? t('accueil.budget_left', { left: money(left), limit: money(limit) }) : t('accueil.budget_over', { over: money(-left) })
+      : left >= 0 ? t('accueil.budgets_left', { left: money(left), limit: money(limit) }) : t('accueil.budgets_over', { over: money(-left) });
   const toSort = transactions.filter((tx) => tx.kind === 'standard' && tx.type !== 'transfer' && tx.category_id == null && !tx.splits.length && !tx.refund_amount).length;
 
   const upcomingCard = (

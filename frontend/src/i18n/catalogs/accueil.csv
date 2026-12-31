@@ -82,8 +82,10 @@ accueil.no_account_one,{{count}} opération sans compte,{{count}} transaction wi
 accueil.no_account_other,{{count}} opérations sans compte,{{count}} transactions without an account
 accueil.more_alerts_one,{{count}} autre alerte,{{count}} more alert
 accueil.more_alerts_other,{{count}} autres alertes,{{count}} more alerts
-accueil.budgets_left,Budgets du mois : il reste {{left}} sur {{limit}},This month’s budgets: {{left}} left out of {{limit}}
-accueil.budgets_over,Budgets du mois : dépassés de {{over}},This month’s budgets: over by {{over}}
+accueil.budgets_left,Enveloppes du mois : il reste {{left}} sur {{limit}},This month’s envelopes: {{left}} left out of {{limit}}
+accueil.budgets_over,Enveloppes du mois : dépassées de {{over}},This month’s envelopes: over by {{over}}
 accueil.can_spend,Ce que tu peux dépenser,What you can spend
 accueil.can_spend_none,Ajoute un compte courant pour le calculer.,Add a current account to work it out.
 accueil.vouchers_expire,{{name}} : {{amount}} à utiliser avant la fin du {{date}},{{name}}: {{amount}} to use by the end of {{date}}
+accueil.budget_left,Budget du mois : il reste {{left}} sur {{limit}},This month’s budget: {{left}} left out of {{limit}}
+accueil.budget_over,Budget du mois : dépassé de {{over}},This month’s budget: over by {{over}}

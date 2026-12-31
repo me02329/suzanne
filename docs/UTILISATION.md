@@ -14,7 +14,7 @@ Situation par situation (mensualité de prêt, virement entre tes comptes, rembo
 6. [Lire le tableau de bord](#6-lire-le-tableau-de-bord)
 7. [Prévisions et santé financière](#7-prévisions-et-santé-financière)
 8. [Utiliser les statistiques](#8-utiliser-les-statistiques)
-9. [Budgets, récurrents, factures attendues et objectifs](#9-budgets-récurrents-factures-attendues-et-objectifs)
+9. [Budgets, échéances et objectifs](#9-budgets-échéances-et-objectifs)
 10. [Import, règles et exports](#10-import-règles-et-exports)
 11. [Multi-utilisateurs, recherche et assistant](#11-multi-utilisateurs-recherche-et-assistant)
 12. [Bonnes pratiques](#12-bonnes-pratiques)
