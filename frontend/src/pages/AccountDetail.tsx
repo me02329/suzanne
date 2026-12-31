@@ -235,7 +235,7 @@ export function AccountDetail({ userId, accounts, summary, snapshots, categoryBy
         />
       )}
       {features.holdings && <FeesCard account={account} value={heroValue} fmt={nativeMoney} onEdit={() => setEditOpen(true)} />}
-      {features.vouchers && <VoucherCard userId={userId} account={account} balance={balanceRow?.signed_balance ?? account.initial_balance} fmt={nativeMoney} version={summary} />}
+      {features.vouchers && account.currency === reportCurrency && <VoucherCard userId={userId} account={account} balance={balanceRow?.signed_balance ?? account.initial_balance} fmt={nativeMoney} version={summary} />}
       {features.interest && <InterestCard userId={userId} account={account} history={history} fmt={nativeMoney} version={summary} />}
 
       {isEnvelope && (

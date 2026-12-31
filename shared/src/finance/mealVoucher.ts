@@ -18,18 +18,22 @@ const round2 = (v: number) => Math.round(v * 100) / 100;
 /** Dernier jour de février (28 ou 29). */
 const endOfFebruary = (year: number) => new Date(Date.UTC(year, 2, 0)).toISOString().slice(0, 10);
 
-/** `balance` = solde du jour ; `moves` doit couvrir l'année en cours ; dates AAAA-MM-JJ. */
+/**
+ * `balance` = solde affiché, opérations déjà datées d'après aujourd'hui comprises
+ * (elles sont retirées ici) ; `moves` doit couvrir l'année en cours ; dates AAAA-MM-JJ.
+ */
 export function mealVoucherStatus(balance: number, moves: VoucherMove[], today: string): VoucherStatus {
   const year = Number(today.slice(0, 4));
   const past = moves.filter((m) => m.date.slice(0, 10) <= today);
   const spent = (list: VoucherMove[]) => list.reduce((sum, m) => sum + Math.max(0, -m.amount), 0);
   const spentToday = round2(spent(past.filter((m) => m.date.slice(0, 10) === today)));
-  const left = Math.max(0, balance);
+  const current = balance - moves.filter((m) => m.date.slice(0, 10) > today).reduce((sum, m) => sum + m.amount, 0);
+  const left = Math.max(0, round2(current));
 
   let old = 0;
   if (Number(today.slice(5, 7)) <= 2) {
     const thisYear = past.filter((m) => m.date.startsWith(`${year}-`));
-    const opening = balance - thisYear.reduce((sum, m) => sum + m.amount, 0);
+    const opening = current - thisYear.reduce((sum, m) => sum + m.amount, 0);
     old = round2(Math.min(left, Math.max(0, opening - spent(thisYear))));
   }
   const lots = [

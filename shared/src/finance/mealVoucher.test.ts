@@ -24,7 +24,7 @@ describe('titres-restaurant', () => {
       .toEqual([{ amount: 140, until: '2028-02-29' }]);
   });
   it('une recharge datée de demain ne compte pas encore ; un solde vide ne donne rien', () => {
-    expect(mealVoucherStatus(50, [{ date: '2027-01-21', amount: 160 }], '2027-01-20').lots).toEqual([{ amount: 50, until: '2027-02-28' }]);
+    expect(mealVoucherStatus(210, [{ date: '2027-01-21', amount: 160 }], '2027-01-20').lots).toEqual([{ amount: 50, until: '2027-02-28' }]);
     expect(mealVoucherStatus(0, [], '2027-01-20')).toEqual({ spentToday: 0, leftToday: 0, lots: [] });
   });
   it('ni liquidité, ni placement', () => {
