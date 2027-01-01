@@ -3,9 +3,6 @@
 /* Le geste « tirer pour actualiser » natif du navigateur rechargerait toute la
    page : on le remplace par une actualisation des données. */
 html.touch-gestures, html.touch-gestures body { overscroll-behavior-y: contain; }
-/* Pendant un glissé, le contenu se décale : rien ne doit dépasser de l'écran
-   (sinon une barre de défilement horizontale apparaît et l'écran paraît coupé). */
-html.touch-gestures .shell .main { overflow-x: clip; }
 
 .pull-indicator {
   --pull: 0px;

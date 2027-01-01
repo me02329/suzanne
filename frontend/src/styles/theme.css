@@ -85,7 +85,11 @@
 
 /* ---- Base --------------------------------------------------------------- */
 
-html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+/* Place de la barre de défilement toujours réservée : la page ne se décale ni à
+   l'ouverture d'une fenêtre ni en passant d'une page courte à une longue. */
+html { background: var(--bg); -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; transition: background-color 200ms ease; }
+/* Cette place reste hors du voile d'une fenêtre : on l'assombrit avec lui. */
+html:has(.modal-backdrop:not(.closing)) { background: color-mix(in srgb, var(--bg), rgb(23, 21, 15) 42%); }
 body {
   font-family: var(--font-sans);
   font-size: 15px;
@@ -143,7 +147,7 @@ h3 { font-size: 16px; font-weight: 560; }
 
 /* Grand écran : titre, onglets et contenu partagent une colonne centrée. Les
    marges grandissent, le fond des onglets reste sur toute la largeur. */
-.main { margin-left: var(--rail-w); min-width: 0; --side: max(var(--gutter), calc((100% - 1600px) / 2)); }
+.main { margin-left: var(--rail-w); min-width: 0; overflow-x: clip; --side: max(var(--gutter), calc((100% - 1600px) / 2)); }
 
 .topbar {
   position: relative;

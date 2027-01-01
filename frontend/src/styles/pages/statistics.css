@@ -15,6 +15,13 @@
 /* Donut + légende : côte à côte sur desktop, légende dessous sur mobile. */
 .st-split { display: grid; grid-template-columns: minmax(180px, 230px) minmax(0, 1fr); gap: 8px 20px; align-items: center; padding: 0 20px 18px; }
 .st-donut { width: 100%; aspect-ratio: 1; min-width: 0; }
+/* Carte étroite (deux colonnes sur un petit écran) : légende dessous, sinon elle
+   sortait de la carte. */
+.st-grid > .pg-card { container-type: inline-size; }
+@container (max-width: 500px) {
+  .st-split { grid-template-columns: minmax(0, 1fr); }
+  .st-donut { max-width: 230px; margin-inline: auto; }
+}
 .st-legend { list-style: none; margin: 0; padding: 0; display: grid; min-width: 0; }
 .st-legend-row {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
