@@ -170,6 +170,7 @@ Il affiche :
 
 - la répartition par catégorie ;
 - les principaux marchands, basés sur la description ;
+- le tableau **Par catégorie et par mois** : chaque catégorie, mois par mois, avec total et moyenne des mois complets. Une catégorie ouvre son historique en barres et les opérations du mois choisi ;
 - l'évolution mensuelle des dépenses, incluant les opérations non catégorisées ;
 - les montants catégorisés et non catégorisés.
 

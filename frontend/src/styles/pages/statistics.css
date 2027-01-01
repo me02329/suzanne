@@ -75,3 +75,47 @@ button.st-legend-row:hover { background: var(--surface-muted); }
 .st-legend-name .st-legend-chevron.open { transform: rotate(180deg); }
 .st-legend-sub { margin: 2px 0 6px 18px; border-left: 1px solid var(--border); }
 .st-legend-sub .st-legend-row { grid-template-columns: minmax(0, 1fr) auto auto; min-height: 32px; font-size: 13px; }
+
+/* Catégorie × mois : le tableau défile dans sa carte, catégorie, total et moyenne restent visibles. */
+.cm-scroll { overflow-x: auto; overscroll-behavior-x: contain; padding: 0 0 4px; }
+.cm-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
+.cm-table th, .cm-table td { padding: 0 10px; height: 38px; border-top: 1px solid var(--border); background: var(--surface); text-align: right; white-space: nowrap; }
+.cm-table td { font-family: var(--num-font); font-variant-numeric: tabular-nums; }
+.cm-table thead th { border-top: 0; color: var(--muted); font-size: 12px; font-weight: 600; }
+.cm-table thead small { display: block; font-size: 11px; font-weight: 500; }
+.cm-table .cm-first { position: sticky; left: 0; z-index: 1; width: 190px; max-width: 190px; padding-left: 20px; overflow: hidden; text-align: left; text-overflow: ellipsis; font-weight: 600; }
+.cm-table .cm-sum { position: sticky; right: 84px; width: 84px; min-width: 84px; border-left: 1px solid var(--border); font-weight: 650; }
+.cm-table .cm-avg { position: sticky; right: 0; width: 84px; min-width: 84px; padding-right: 20px; }
+.cm-table tfoot th, .cm-table tfoot td { border-top-color: var(--border-strong); font-weight: 650; }
+.cm-table td button { min-width: 0; min-height: 30px; margin: 0 -6px; padding: 0 6px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.cm-table td button:hover { background: var(--surface-muted); }
+.cm-table .link-button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--text); font-weight: 600; }
+.cm-zero { color: var(--muted); font-weight: 400; }
+.cm-note { padding: 10px 20px 16px; }
+.cm-month { min-height: 40px; padding: 0 12px; font-weight: 600; }
+
+.cm-list { list-style: none; margin: 0; padding: 0 6px; }
+.cm-line {
+  display: grid; grid-template-columns: minmax(0, 1fr) 96px 84px; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 4px 10px;
+  border: 0; border-top: 1px solid var(--border); background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left;
+}
+button.cm-line { cursor: pointer; }
+.cm-line > :nth-child(n + 2) { text-align: right; white-space: nowrap; }
+.cm-line strong, .cm-num { font-family: var(--num-font); font-variant-numeric: tabular-nums; font-size: 13px; }
+.cm-line strong { font-weight: 600; }
+.cm-num { color: var(--muted); }
+.cm-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.cm-line-head { min-height: 32px; border-top: 0; color: var(--muted); font-size: 12px; }
+.cm-line-total { border-top-color: var(--border-strong); font-weight: 650; }
+
+.cm-figures { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.cm-figures strong, .cm-picked strong { color: var(--text); font-family: var(--num-font); font-variant-numeric: tabular-nums; }
+.cm-chart { height: 240px; min-width: 0; }
+.cm-picked { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 4px; }
+.cm-ops { max-height: 300px; overflow-y: auto; }
+@media (max-width: 640px) {
+  .cm-month { min-height: 44px; }
+  .cm-note { padding: 10px 16px 14px; }
+  .cm-chart { height: 200px; }
+  .cm-ops .drilldown-item { min-height: 44px; }
+}

@@ -21,6 +21,7 @@ import { currentMonthIso, formatMonth, money as moneyFmt, moneyCompact as moneyC
 import { timeAxisProps, timeTooltipLabel } from '../lib/timeAxis';
 import { usePersistedState } from '../lib/storage';
 import { CashflowTrends } from '../components/CashflowTrends';
+import { CategoryMonths } from '../components/CategoryMonths';
 import { DrilldownPopover } from '../components/DrilldownPopover';
 import { EmptyChart } from '../components/EmptyChart';
 import '../styles/pages/plan.css';
@@ -134,11 +135,11 @@ export function Statistics({ userId, reportCurrency, accountById, tags = [] }: {
   };
   // Choisir une transaction : Transactions s'ouvre sur son mois, avec le
   // filtre du drill-down appliqué et la ligne mise en évidence.
-  const pickTransaction = (t: Transaction) => {
+  const pickTransaction = (t: Transaction, filter: { category?: number; q?: string } = drill?.filter ?? {}) => {
     const params = new URLSearchParams();
     params.set('month', t.date.slice(0, 7));
-    if (drill?.filter.category) params.set('category', String(drill.filter.category));
-    if (drill?.filter.q) params.set('q', drill.filter.q);
+    if (filter.category) params.set('category', String(filter.category));
+    if (filter.q) params.set('q', filter.q);
     params.set('tx', String(t.id));
     navigate(`/transactions?${params.toString()}`);
   };
@@ -348,6 +349,8 @@ export function Statistics({ userId, reportCurrency, accountById, tags = [] }: {
         </div>
       </div>
 
+      {data && <CategoryMonths userId={userId} data={data} accountById={accountById} tag={tagParam} onPick={(transaction, category) => pickTransaction(transaction, { category })} />}
+
       <div className="pg-card">
         <div className="pg-card-head"><h2>{t('analyses.statistics.expenses_by_month')}</h2></div>
         <div className="pg-card-body">
@@ -382,7 +385,7 @@ export function Statistics({ userId, reportCurrency, accountById, tags = [] }: {
           loading={drill.loading}
           transactions={drill.rows}
           accountById={accountById}
-          onPick={pickTransaction}
+          onPick={(transaction) => pickTransaction(transaction)}
           onClose={() => setDrill(null)}
         />
       )}

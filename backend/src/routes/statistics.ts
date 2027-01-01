@@ -187,6 +187,24 @@ statisticsRouter.get('/users/:user_id/statistics', asyncHandler(async (req, res)
     .map(([month, amount]) => ({ month, amount: round2(amount) }))
     .sort((a, b) => a.month.localeCompare(b.month));
 
+  // Catégorie × mois : une valeur par mois de `monthly`, « Sans catégorie »
+  // toujours comprise, pour que chaque colonne redonne le total du mois.
+  const monthIndex = new Map(monthly.map((row, index) => [row.month, index]));
+  const byCategoryMonthMap = new Map<number | null, number[]>();
+  for (const entry of categoryEntries) {
+    const amounts = byCategoryMonthMap.get(entry.category_id) ?? monthly.map(() => 0);
+    amounts[monthIndex.get(entry.transaction.date.toISOString().slice(0, 7))!]! += entry.amount;
+    byCategoryMonthMap.set(entry.category_id, amounts);
+  }
+  const byCategoryMonth = Array.from(byCategoryMonthMap.entries())
+    .map(([category_id, amounts]) => ({
+      category_id,
+      name: (category_id != null ? categoryById.get(category_id)?.name : null) ?? 'Sans catégorie',
+      total: round2(amounts.reduce((sum, amount) => sum + amount, 0)),
+      amounts: amounts.map(round2),
+    }))
+    .sort((a, b) => b.total - a.total);
+
   res.json({
     range,
     currency: reportCurrency,
@@ -200,6 +218,7 @@ statisticsRouter.get('/users/:user_id/statistics', asyncHandler(async (req, res)
     by_category: byCategory,
     by_merchant: byMerchant,
     monthly,
+    by_category_month: byCategoryMonth,
     cashflow: {
       monthly: buildCashflow(cashflowInRange, from, to),
       yearly: buildYearlyCashflow(cashflowInRange, from, to),

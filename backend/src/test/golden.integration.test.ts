@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
+import type { StatisticsSummary } from '@suzanne/shared';
 import { createApp } from '../app';
 
 // Test « golden » : un jeu de données couvrant tous les cas délicats (splits,
@@ -123,6 +124,14 @@ async function capture(u: number) {
     out[`transactions ${m}`] = (await get(`/users/${u}/transactions?month=${m}`)).map(txView);
   }
   out.statistics = await get(`/users/${u}/statistics?range=custom&from=2026-01-01&to=2026-06-30&currency=EUR&exclude_uncategorized=false`);
+  // Détail catégorie × mois : ajouté après la capture, il doit redonner les
+  // totaux déjà figés (par catégorie et par mois).
+  const { by_category_month: detail, ...statistics } = out.statistics as StatisticsSummary;
+  const cents = (values: number[]) => Math.round(values.reduce((sum, v) => sum + v, 0) * 100) / 100;
+  expect(detail!.map((row) => [row.category_id, row.total])).toEqual(statistics.by_category.map((row) => [row.category_id, row.amount]));
+  for (const row of detail!) expect(cents(row.amounts), row.name).toBeCloseTo(row.total, 1);
+  statistics.monthly.forEach((row, i) => expect(cents(detail!.map((d) => d.amounts[i]!)), row.month).toBeCloseTo(row.amount, 1));
+  out.statistics = statistics;
   out.wealth = await get(`/users/${u}/wealth-history?range=custom&from=2026-01-01&to=2026-06-30&granularity=month&currency=EUR`);
   const accounts = await get(`/users/${u}/accounts`);
   out.accounts = accounts;

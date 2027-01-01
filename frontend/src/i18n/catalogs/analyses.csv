@@ -224,3 +224,13 @@ analyses.alerts.active_of,{{active}} active(s) sur {{total}},{{active}} of {{tot
 analyses.health.share_income,{{value}} de tes revenus,{{value}} of your income
 analyses.health.share_expenses,{{value}} de tes dépenses,{{value}} of your spending
 analyses.simulator.not_guaranteed,"Ce rendement est une hypothèse, jamais une garantie. Les actions ont rapporté environ 7 % par an sur le long terme, avec des années de forte baisse.","This return is an assumption, never a guarantee. Shares have returned about 7% a year over the long run, with years of sharp falls."
+analyses.category_months.title,Par catégorie et par mois,By category and month
+analyses.category_months.category,Catégorie,Category
+analyses.category_months.month,Mois,Month
+analyses.category_months.total,Total,Total
+analyses.category_months.average,Moyenne,Average
+analyses.category_months.note,"Montants en {{currency}}. Moyenne sur les mois complets. Touche une catégorie pour voir son historique.","Amounts in {{currency}}. Average over full months. Tap a category to see its history."
+analyses.category_months.over_period,sur la période,over the period
+analyses.category_months.per_month,par mois en moyenne,per month on average
+analyses.category_months.nothing,Aucune opération ce mois-ci.,No transactions this month.
+analyses.category_months.no_label,Sans libellé,No label

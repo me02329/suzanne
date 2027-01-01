@@ -744,6 +744,9 @@ export type StatisticsRange = '3m' | '6m' | '1y' | '2y' | 'all' | 'custom';
 export type CashflowMonth = { month: string; income: number; expenses: number; expenses_signed: number; net: number; cumulative_net: number };
 export type CashflowYear = { year: string; income: number; expenses: number; net: number };
 
+/** Dépenses d'une catégorie, mois par mois. */
+export interface CategoryMonths { category_id: number | null; name: string; total: number; amounts: number[] }
+
 export interface StatisticsSummary {
   range: StatisticsRange;
   currency: string;
@@ -757,6 +760,8 @@ export interface StatisticsSummary {
   by_category: Array<{ category_id: number | null; name: string; color: string; amount: number; transactions_count: number }>;
   by_merchant: Array<{ description: string; amount: number; transactions_count: number }>;
   monthly: Array<{ month: string; amount: number }>;
+  /** Une valeur par mois de `monthly`, dans le même ordre. Absent d'un serveur plus ancien. */
+  by_category_month?: CategoryMonths[];
   cashflow: {
     monthly: CashflowMonth[];
     yearly: CashflowYear[];
