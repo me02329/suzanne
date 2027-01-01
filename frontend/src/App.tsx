@@ -42,6 +42,7 @@ import { ThemeToggle, useTheme } from './components/ThemeToggle';
 import { Toast } from './components/Toast';
 import { DialogHost } from './components/Dialogs';
 import { SelectPicker } from './components/SelectPicker';
+import { dismissChartTooltips } from './lib/chartDismiss';
 import { TokenModal } from './components/TokenModal';
 import { onUnauthorized } from './lib/authToken';
 import { readActiveProfile, writeActiveProfile } from './lib/activeProfile';
@@ -105,6 +106,7 @@ export default function App() {
   }
   const [lastTab, setLastTab] = usePersistedState<Tab>('active_tab', 'dashboard');
   const [theme, setTheme] = useTheme();
+  useEffect(dismissChartTooltips, []);
 
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);

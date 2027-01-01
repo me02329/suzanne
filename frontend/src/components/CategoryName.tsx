@@ -18,6 +18,12 @@ export function HoverHint({ hint, children, className }: { hint: ReactNode | nul
     setPos(null);
   };
   useEffect(() => clear, []);
+  // Au doigt, rien ne signale que l'on quitte le mot : appui ailleurs = fermeture.
+  useEffect(() => {
+    if (!pos) return;
+    document.addEventListener('pointerdown', clear, true);
+    return () => document.removeEventListener('pointerdown', clear, true);
+  }, [pos]);
   if (!hint || delay < 0) return <span className={className}>{children}</span>;
 
   const start = () => {
