@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -23,6 +23,7 @@ import { usePersistedState } from '../lib/storage';
 import { CashflowTrends } from '../components/CashflowTrends';
 import { CategoryMonths } from '../components/CategoryMonths';
 import { DrilldownPopover } from '../components/DrilldownPopover';
+import type { Anchor } from '../lib/placeNear';
 import { EmptyChart } from '../components/EmptyChart';
 import '../styles/pages/plan.css';
 import '../styles/pages/statistics.css';
@@ -31,8 +32,7 @@ import { useTranslation } from 'react-i18next';
 // État du popover de drill-down : où il est ancré, ce qu'on a cliqué, et les
 // transactions correspondantes une fois chargées.
 interface DrillState {
-  x: number;
-  y: number;
+  anchor: Anchor;
   title: string;
   filter: { category?: number; q?: string };
   loading: boolean;
@@ -112,13 +112,13 @@ export function Statistics({ userId, reportCurrency, accountById, tags = [] }: {
   const [othersOpen, setOthersOpen] = useState(false);
   const drillSeq = useRef(0);
   const openDrilldown = (
-    at: { clientX: number; clientY: number },
+    at: Anchor,
     title: string,
     filter: { category?: number; q?: string },
   ) => {
     if (!data) return;
     const seq = ++drillSeq.current;
-    setDrill({ x: at.clientX, y: at.clientY, title, filter, loading: true, rows: [] });
+    setDrill({ anchor: at, title, filter, loading: true, rows: [] });
     api.findTransactions(userId, {
       ...(filter.category ? { category_id: filter.category } : {}),
       ...(filter.q ? { q: filter.q } : {}),
@@ -143,14 +143,15 @@ export function Statistics({ userId, reportCurrency, accountById, tags = [] }: {
     params.set('tx', String(t.id));
     navigate(`/transactions?${params.toString()}`);
   };
-  // Les handlers recharts reçoivent (data, index, event) — l'event porte les
-  // coordonnées du clic pour ancrer le popover.
-  const clickPoint = (event: unknown): { clientX: number; clientY: number } => {
-    const e = event as { clientX?: number; clientY?: number } | undefined;
-    return {
-      clientX: e?.clientX ?? window.innerWidth / 2,
-      clientY: e?.clientY ?? window.innerHeight / 3,
-    };
+  // D'où part la bulle : la ligne ou la part cliquée, et sa carte.
+  const anchorOf = ({ clientX, clientY, detail, target }: ReactMouseEvent): Anchor => {
+    const clicked = target as Element;
+    const item = (clicked.closest('button') ?? clicked).getBoundingClientRect();
+    const card = (clicked.closest('.pg-card') ?? clicked).getBoundingClientRect();
+    // Au clavier, le « clic » n'a pas de position : milieu de la ligne.
+    return detail === 0
+      ? { x: item.left + item.width / 2, y: item.top + item.height / 2, item, card }
+      : { x: clientX, y: clientY, item, card };
   };
 
   const rangeDays = data ? Math.max(1, Math.round((new Date(data.to).getTime() - new Date(data.from).getTime()) / 86_400_000)) : 0;
@@ -255,7 +256,7 @@ export function Statistics({ userId, reportCurrency, accountById, tags = [] }: {
                       onClick={(entry, _index, event) => {
                         const payload = (entry as { payload?: { category_id?: number | null; name?: string } })?.payload;
                         if (payload?.category_id != null) {
-                          openDrilldown(clickPoint(event), payload.name ?? '', { category: payload.category_id });
+                          openDrilldown(anchorOf(event), payload.name ?? '', { category: payload.category_id });
                         } else if (payload?.name === OTHERS) {
                           setOthersOpen((open) => !open);
                         }
@@ -295,7 +296,7 @@ export function Statistics({ userId, reportCurrency, accountById, tags = [] }: {
                   return (
                     <li key={`${row.category_id ?? row.name}-${index}`}>
                       {row.category_id != null ? (
-                        <button type="button" className="st-legend-row" onClick={(e) => openDrilldown(e, row.name, { category: row.category_id! })}>{inner}</button>
+                        <button type="button" className="st-legend-row" onClick={(e) => openDrilldown(anchorOf(e), row.name, { category: row.category_id! })}>{inner}</button>
                       ) : isOther ? (
                         <button type="button" className="st-legend-row" aria-expanded={othersOpen} onClick={() => setOthersOpen((open) => !open)}>{inner}</button>
                       ) : <div className="st-legend-row">{inner}</div>}
@@ -304,7 +305,7 @@ export function Statistics({ userId, reportCurrency, accountById, tags = [] }: {
                           {otherCategories.map((sub) => (
                             <li key={`${sub.category_id ?? sub.name}-sub`}>
                               {sub.category_id != null ? (
-                                <button type="button" className="st-legend-row" onClick={(e) => openDrilldown(e, sub.name, { category: sub.category_id! })}>
+                                <button type="button" className="st-legend-row" onClick={(e) => openDrilldown(anchorOf(e), sub.name, { category: sub.category_id! })}>
                                   <span className="st-legend-name" title={sub.name}>{sub.name}</span>
                                   <span className="st-legend-share">{pieTotal > 0 ? Math.round((sub.amount / pieTotal) * 1000) / 10 : 0} %</span>
                                   <strong>{money(sub.amount)}</strong>
@@ -334,7 +335,7 @@ export function Statistics({ userId, reportCurrency, accountById, tags = [] }: {
             <ul className="st-bars">
               {merchantRows.map((row) => (
                 <li key={row.description}>
-                  <button type="button" className="st-bar-row" onClick={(e) => openDrilldown(e, row.description, { q: row.description })}>
+                  <button type="button" className="st-bar-row" onClick={(e) => openDrilldown(anchorOf(e), row.description, { q: row.description })}>
                     <span className="st-bar-label" title={row.description}>{row.label}</span>
                     <strong>{money(row.amount)}</strong>
                     <span className="st-bar"><span style={{ width: `${maxMerchant > 0 ? (row.amount / maxMerchant) * 100 : 0}%` }} /></span>
@@ -379,8 +380,7 @@ export function Statistics({ userId, reportCurrency, accountById, tags = [] }: {
 
       {drill && (
         <DrilldownPopover
-          x={drill.x}
-          y={drill.y}
+          anchor={drill.anchor}
           title={drill.title}
           loading={drill.loading}
           transactions={drill.rows}

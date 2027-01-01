@@ -1558,15 +1558,15 @@ tr.row-muted td { opacity: 0.55; }
 .drilldown-popover {
   position: fixed;
   z-index: 120;
-  max-height: 400px;
   display: flex;
   flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-pop);
   padding: 12px 14px;
 }
+.drilldown-popover:focus { outline: none; }
 
 .drilldown-head {
   display: flex;
@@ -1589,7 +1589,8 @@ tr.row-muted td { opacity: 0.55; }
 }
 
 .drilldown-list {
-  overflow: auto;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
   display: grid;
 }
 

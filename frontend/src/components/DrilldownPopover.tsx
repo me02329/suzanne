@@ -1,17 +1,19 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { Account, Transaction } from '@suzanne/shared';
 import { money } from '../lib/format';
+import { placeNear, type Anchor } from '../lib/placeNear';
+import { useDismiss } from '../lib/useDismiss';
 import { useTranslation } from 'react-i18next';
 import { localeTag } from '../i18n';
 
-// Bulle ancrée au point cliqué dans un graphique : liste les transactions
+// Bulle ouverte à côté de la carte cliquée (voir placeNear) : liste les transactions
 // correspondant à la part/barre cliquée (déjà récupérées par l'appelant) et
 // laisse l'utilisateur choisir celle vers laquelle naviguer. Évite d'atterrir
 // sur la page Transactions au mauvais mois quand l'agrégat couvre une plage.
-export function DrilldownPopover({ x, y, title, loading, transactions, accountById, onPick, onClose }: {
-  x: number;
-  y: number;
+export function DrilldownPopover({ anchor, title, loading, transactions, accountById, onPick, onClose }: {
+  anchor: Anchor;
   title: string;
   loading: boolean;
   transactions: Transaction[];
@@ -20,23 +22,35 @@ export function DrilldownPopover({ x, y, title, loading, transactions, accountBy
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const backdropRef = useRef<HTMLButtonElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+  // Le fond compte comme « dedans » : il ferme au clic complet, sinon le toucher
+  // atteindrait aussi ce qui est dessous.
+  useDismiss(true, onClose, [backdropRef, popRef], { closeOnScroll: false });
+  // Ferme quand la page défile pour de bon ; la fin d'un défilement commencé
+  // avant le clic ne doit pas refermer la bulle aussitôt ouverte.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    const start = window.scrollY;
+    const onScroll = () => { if (Math.abs(window.scrollY - start) > 24) onCloseRef.current(); };
+    window.addEventListener('scroll', onScroll);
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    popRef.current?.focus({ preventScroll: true });
+    return () => { if (previous && document.contains(previous)) previous.focus({ preventScroll: true }); };
+  }, []);
 
-  // Ancrage au clic, ramené dans la fenêtre pour ne jamais déborder.
-  const width = Math.min(360, window.innerWidth - 24);
-  const left = Math.max(12, Math.min(x, window.innerWidth - width - 12));
-  const top = Math.max(12, Math.min(y + 10, window.innerHeight - 420));
+  const [place] = useState(() => placeNear(anchor, document.documentElement.clientWidth, window.innerHeight));
 
-  return (
+  // Au niveau du document : dans la page animée, `fixed` se cale sur la page et
+  // non sur l'écran (bulle hors de l'écran, page qui défile en largeur).
+  return createPortal(
     <>
-      <button type="button" className="drilldown-backdrop" aria-label={t('ui.drilldown_popover.close')} onClick={onClose} />
-      <div className="drilldown-popover" role="dialog" aria-label={title} style={{ left, top, width }}>
+      <button ref={backdropRef} type="button" tabIndex={-1} className="drilldown-backdrop" aria-label={t('ui.drilldown_popover.close')} onClick={onClose} />
+      <div ref={popRef} className="drilldown-popover" role="dialog" aria-label={title} tabIndex={-1} style={place}>
         <div className="drilldown-head">
           <strong title={title}>{title}</strong>
           <button type="button" className="ghost-button" aria-label={t('ui.drilldown_popover.close')} onClick={onClose}><X size={15} /></button>
@@ -63,6 +77,7 @@ export function DrilldownPopover({ x, y, title, loading, transactions, accountBy
           </>
         )}
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
