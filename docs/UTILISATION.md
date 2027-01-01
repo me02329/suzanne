@@ -238,7 +238,11 @@ Les raccourcis disponibles :
 - **Opérations en CSV** — historique exploitable dans un tableur ;
 - **Export sur mesure** — choix des entités et de la plage de dates.
 
-Restaurer une sauvegarde n'écrase rien et ne crée pas de doublon : seules les données absentes sont recréées. Pour retrouver l'état exact d'une date, choisis **Restaurer dans un nouveau profil** dans le menu de la sauvegarde.
+Restaurer une sauvegarde n'écrase rien et ne crée pas de doublon : seules les données absentes sont recréées. Pour retrouver l'état exact d'une date, choisis **Revenir à cet état** dans le menu de la sauvegarde, ou **Restaurer dans un nouveau profil** pour garder aussi le profil actuel.
+
+### Remplacer les données d'un profil
+
+Dans **Restaurer un export JSON**, l'option **Remplacer les données de ce profil** lui donne exactement le contenu du fichier (une sauvegarde complète, par exemple corrigée hors de Suzanne). Les connexions bancaires restent : la synchro continue pour chaque compte retrouvé dans le fichier, par son identité ou par son nom. Les autres sont signalés avant de confirmer, et à associer de nouveau. L'état précédent est enregistré dans tes sauvegardes.
 
 ## 11. Multi-utilisateurs, recherche et assistant
 

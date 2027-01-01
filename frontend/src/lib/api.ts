@@ -29,6 +29,7 @@ import type {
   PageUse,
   PlanItem,
   BackupImportSummary,
+  ProfileReplaceResult,
   BackupMeta,
   CreateAlertBody,
   CreateAttachmentBody,
@@ -409,6 +410,11 @@ export const api = {
     http<BackupMeta>(`/users/${userId}/backups`, { method: 'POST', body: JSON.stringify(label ? { label } : {}) }),
   restoreBackup: (userId: number, id: number) =>
     http<BackupImportSummary>(`/users/${userId}/backups/${id}/restore`, { method: 'POST' }),
+  // Le fichier (ou la sauvegarde) remplace les données du profil (ADR 0015).
+  replaceProfile: (userId: number, payload: unknown) =>
+    http<ProfileReplaceResult>(`/users/${userId}/replace/import.json`, { method: 'POST', body: JSON.stringify({ payload }) }),
+  replaceFromBackup: (userId: number, id: number) =>
+    http<ProfileReplaceResult>(`/users/${userId}/backups/${id}/replace`, { method: 'POST' }),
   deleteBackup: (userId: number, id: number) =>
     http<{ deleted: boolean }>(`/users/${userId}/backups/${id}`, { method: 'DELETE' }),
   // Téléchargements : passent par fetch (et non un simple <a href>) pour porter

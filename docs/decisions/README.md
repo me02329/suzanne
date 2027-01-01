@@ -20,3 +20,4 @@ remplace (statut « remplacé par NNNN »).
 | 0012 | Profils « serveur » ou « téléphone », et passage de l'un à l'autre |
 | 0013 | [Vérifier les données avant de retirer le profil source](0013-verification-transferts.md) |
 | 0014 | [Prévisions et décisions du foyer](0014-pilotage.md) |
+| 0015 | [Remplacer les données d'un profil en gardant la synchro](0015-remplacer-un-profil.md) |

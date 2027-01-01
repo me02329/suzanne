@@ -13,6 +13,7 @@ import {
 } from './enableBanking.js';
 import { dedupeAndInsert, loadRules, matchRule, type ParsedImportRow } from '../routes/import_export.js';
 import { generateDueRecurringTransactions } from '../routes/recurring.js';
+import { SyncBusyError, withConnectionLock } from './bankLock.js';
 import { bankScheduleKey, isSyncDue, parseSyncSchedule, scheduleFromSetting, type SyncSchedule } from './bankSchedule.js';
 
 const DAY = 86400_000;
@@ -344,27 +345,6 @@ export function bankDataOf(tx: BankTransaction, bank: string, account_id: number
     exchange_rate: (tx as { exchange_rate?: unknown }).exchange_rate,
   };
   return Object.fromEntries(Object.entries(raw).filter(([, v]) => v != null && v !== '' && !(Array.isArray(v) && v.length === 0)));
-}
-
-// ---- Verrou par connexion ----------------------------------------------------
-// Une seule synchro à la fois par connexion (bouton et synchro automatique
-// simultanés, double clic) : deux synchros parallèles liraient les mêmes
-// opérations avant que l'une ou l'autre les enregistre. Le serveur est un seul
-// processus : un verrou en mémoire suffit.
-const syncing = new Set<number>();
-
-export class SyncBusyError extends HttpError {
-  constructor() { super(409, 'Une synchronisation de cette banque est déjà en cours : réessaie dans un instant.'); }
-}
-
-async function withConnectionLock<T>(connectionId: number, fn: () => Promise<T>): Promise<T> {
-  if (syncing.has(connectionId)) throw new SyncBusyError();
-  syncing.add(connectionId);
-  try {
-    return await fn();
-  } finally {
-    syncing.delete(connectionId);
-  }
 }
 
 /** La banque (ou Enable Banking) refuse pour cause de quota d'accès dépassé. */

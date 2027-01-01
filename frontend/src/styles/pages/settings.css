@@ -270,3 +270,9 @@
 .icon-picker-none { font-size: 16px; line-height: 1; }
 .icon-picker-empty { grid-column: 1 / -1; margin: 0; padding: 18px 4px; text-align: center; font-size: 13px; }
 .st-cat-icon { flex: none; color: var(--muted); }
+
+/* Restaurer un export : ajouter ou remplacer. */
+.tools-page .st-mode, .st-mode { min-width: 0; margin: 0; padding: 0; border: 0; }
+.st-mode .checkbox-row { display: flex; flex-direction: row; align-items: center; gap: 10px; min-height: 44px; color: var(--text); font-size: 15px; font-weight: 600; }
+.st-mode .checkbox-row input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--text); }
+.st-replace-plan { display: grid; gap: 6px; margin: 0; padding: 12px 14px 12px 30px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; }

@@ -16,7 +16,7 @@ const ENTITY_LABEL: Record<string, string> = {
   attachments: 'Pièce jointe', backups: 'Sauvegarde', institutions: 'Établissement',
   'category-rules': 'Règle de catégorie', 'tag-rules': 'Règle de tag', 'sinking-funds': 'Provision', 'global-budgets': 'Budget du mois', 'global-budget': 'Budget du mois',
   'recurring-transactions': 'Récurrent', 'account-snapshots': 'Relevé de solde', 'transfer-pairs': 'Virements reliés', loans: 'Prêt', planning: 'Réglage de prévision',
-  'import.csv': 'Import CSV', 'import.json': 'Restauration', 'import.statement': 'Import de relevé', 'complete-transfer': 'Déplacement du profil',
+  'import.csv': 'Import CSV', 'import.json': 'Restauration', replace: 'Remplacement du profil', 'import.statement': 'Import de relevé', 'complete-transfer': 'Déplacement du profil',
   automations: 'Rattachement automatique', anomalies: 'Vérification', bank: 'Banque', ai: 'Assistant', 'allocation-target': 'Allocation cible', settings: 'Préférences',
 };
 

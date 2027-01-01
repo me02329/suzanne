@@ -13,6 +13,7 @@ import { assertAccountOwned } from '../lib/transactionHelpers.js';
 import { parseOfx, parseQif } from '../lib/statementParsers.js';
 import { legacyView, LINES_ORDERED } from '../lib/ledger.js';
 import { backupPayloadSchema, buildExportPayload, EXPORT_ENTITIES, importPayload } from '../lib/backup.js';
+import { replaceProfile } from '../lib/replaceProfile.js';
 import { loadTagRules, tagsForDescription } from '../lib/tagRules.js';
 
 export { buildExportPayload, EXPORT_ENTITIES, importPayload };
@@ -49,6 +50,15 @@ importExportRouter.post('/users/:user_id/import.json', asyncHandler(async (req, 
   const user_id = idParam.parse(req.params.user_id);
   const body = importSchema.parse(req.body);
   res.json(await importPayload(user_id, body.payload));
+}));
+
+// Le fichier remplace les données du profil (ADR 0015). Adresse à part, et non
+// une option de l'import : un serveur plus ancien ignorerait l'option et
+// fusionnerait sans rien dire ; là, il répond 404.
+importExportRouter.post('/users/:user_id/replace/import.json', asyncHandler(async (req, res) => {
+  const user_id = idParam.parse(req.params.user_id);
+  const body = importSchema.parse(req.body);
+  res.json(await replaceProfile(user_id, body.payload));
 }));
 
 // Export CSV « tableur » : séparateur `;` et virgule décimale (Excel/LibreOffice

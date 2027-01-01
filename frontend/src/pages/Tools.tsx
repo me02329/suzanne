@@ -1,12 +1,13 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight, DatabaseBackup, Download, FileJson, FileUp, Landmark, Loader2, RotateCcw, Table2, Upload, X } from 'lucide-react';
-import type { Account, BackupImportSummary, ImportDateFormat, ImportMapping } from '@suzanne/shared';
+import { matchAccounts, type Account, type BackupImportSummary, type ImportDateFormat, type ImportMapping, type MatchableAccount, type ProfileReplaceResult } from '@suzanne/shared';
 import { api } from '../lib/api';
 import { pickableAccounts } from '../lib/account';
 import { numberOrNull } from '../lib/forms';
 import { todayIso } from '../lib/format';
+import { localeTag } from '../i18n';
 import { guessColumn, isBoursoOperationsExport, parseCsvPreview } from '../lib/csv';
-import { saveBlob, summarizeBackupImport } from '../lib/download';
+import { saveBlob, summarizeBackupImport, summarizeReplace } from '../lib/download';
 import { Modal } from '../components/Modal';
 import { StatementImportModal } from '../components/StatementImportModal';
 import { BackupsPanel } from '../components/BackupsPanel';
@@ -17,7 +18,7 @@ import '../styles/pages/settings.css';
 import { Bank } from './Bank';
 import { activeBackend } from '../local/mode';
 import { useTranslation } from 'react-i18next';
-import { alertDialog, promptDialog } from '../components/Dialogs';
+import { alertDialog, confirmDialog, promptDialog } from '../components/Dialogs';
 
 const EXPORT_ENTITIES = [
   { key: 'transactions', label: 'Opérations' },
@@ -39,6 +40,21 @@ const EXPORT_ENTITIES = [
   { key: 'global_budgets', label: 'Budget du mois' },
   { key: 'sinking_funds', label: 'Provisions' },
 ] as const;
+
+/** Ce qu'on annonce avant de remplacer un profil ; null si le fichier n'est pas lisible. */
+function describeExport(text: string): { date: string | null; transactions: number; accounts: MatchableAccount[] } | null {
+  try {
+    const file = JSON.parse(text) as { exported_at?: unknown; transactions?: unknown; accounts?: unknown };
+    if (!Array.isArray(file.transactions) || !Array.isArray(file.accounts)) return null;
+    return {
+      date: typeof file.exported_at === 'string' && !Number.isNaN(Date.parse(file.exported_at)) ? file.exported_at : null,
+      transactions: file.transactions.length,
+      accounts: (file.accounts as MatchableAccount[]).filter((a) => typeof a?.name === 'string'),
+    };
+  } catch {
+    return null;
+  }
+}
 
 const PLACEHOLDER_CSV = `dateOp\tdateVal\tlabel\tamount\n2026-05-24\t2026-05-24\tCourses\t-12,50`;
 const ALL_EXPORT_KEYS = EXPORT_ENTITIES.map((e) => e.key);
@@ -76,6 +92,25 @@ export function Tools({ userId, accounts, run, runUsers }: { userId: number; acc
   const [restoreFileName, setRestoreFileName] = useState<string | null>(null);
   const [restoreDragActive, setRestoreDragActive] = useState(false);
   const restoreFileRef = useRef<HTMLInputElement>(null);
+  const [restoreMode, setRestoreMode] = useState<'merge' | 'replace'>('merge');
+  const [linkedIds, setLinkedIds] = useState<number[]>([]);
+  const [backupsVersion, setBackupsVersion] = useState(0);
+  const replacing = restoreMode === 'replace';
+  const exportInfo = useMemo(() => (replacing && restorePayload ? describeExport(restorePayload) : null), [replacing, restorePayload]);
+  // Comptes synchronisés : lesquels se retrouvent dans le fichier ?
+  useEffect(() => {
+    if (!restoreOpen || !replacing || activeBackend() !== 'server') return;
+    let cancelled = false;
+    api.bank(userId)
+      .then((bank) => { if (!cancelled) setLinkedIds(bank.connections.flatMap((c) => c.links.flatMap((l) => (l.account_id != null ? [l.account_id] : [])))); })
+      .catch(() => { if (!cancelled) setLinkedIds([]); });
+    return () => { cancelled = true; };
+  }, [restoreOpen, replacing, userId]);
+  const bankPlan = useMemo(() => {
+    const matched = exportInfo ? matchAccounts(accounts, exportInfo.accounts) : new Map();
+    const linked = accounts.filter((a) => linkedIds.includes(a.id));
+    return { kept: linked.filter((a) => matched.has(a)).map((a) => a.name), lost: linked.filter((a) => !matched.has(a)).map((a) => a.name) };
+  }, [accounts, exportInfo, linkedIds]);
 
   const setExportPreset = (keys: string[]) => {
     setExportEntities(new Set(keys));
@@ -136,14 +171,19 @@ export function Tools({ userId, accounts, run, runUsers }: { userId: number; acc
       void alertDialog(t('reglages.tools.invalid_json'));
       return;
     }
+    if (replacing && !(await confirmDialog(t('reglages.tools.replace_confirm'), { title: t('reglages.tools.replace_title'), danger: true, confirmLabel: t('reglages.tools.replace_action') }))) return;
     setRestoring(true);
     try {
-      const ok = await run(() => api.importJson(userId, parsed), (result) => summarizeBackupImport(result as BackupImportSummary));
+      const ok = replacing
+        ? await run(() => api.replaceProfile(userId, parsed), (result) => summarizeReplace(result as ProfileReplaceResult))
+        : await run(() => api.importJson(userId, parsed), (result) => summarizeBackupImport(result as BackupImportSummary));
       // La modale ne se ferme qu'en cas de succès : sur erreur, le fichier reste chargé.
       if (ok) {
         setRestoreOpen(false);
         setRestorePayload('');
         setRestoreFileName(null);
+        setRestoreMode('merge');
+        setBackupsVersion((v) => v + 1);
       }
     } finally {
       setRestoring(false);
@@ -279,7 +319,7 @@ export function Tools({ userId, accounts, run, runUsers }: { userId: number; acc
           </button>
           <button className="st-action" type="button" onClick={() => setRestoreOpen(true)}>
             <span className="st-action-icon"><RotateCcw size={18} /></span>
-            <span className="st-action-text"><strong>{t('reglages.tools.restore_json_export')}</strong><small>{t('reglages.tools.nothing_is_overwritten_or_duplicated')}</small></span>
+            <span className="st-action-text"><strong>{t('reglages.tools.restore_json_export')}</strong><small>{t('reglages.tools.restore_json_hint')}</small></span>
             <ChevronRight size={16} className="st-action-chevron" aria-hidden="true" />
           </button>
         </section>
@@ -337,7 +377,7 @@ export function Tools({ userId, accounts, run, runUsers }: { userId: number; acc
       )}
 
       <div className="st-tools-grid st-tools-data">
-        <BackupsPanel userId={userId} run={run} runUsers={runUsers} />
+        <BackupsPanel key={backupsVersion} userId={userId} run={run} runUsers={runUsers} />
         <AuditLogPanel userId={userId} />
       </div>
 
@@ -467,10 +507,16 @@ export function Tools({ userId, accounts, run, runUsers }: { userId: number; acc
       {restoreOpen && (
         <Modal title={t('reglages.tools.restore_backup')} onClose={() => setRestoreOpen(false)}>
           <div className="form tools-modal-form">
-            <p className="panel-note full">
-              
-              {t('reglages.tools.nothing_is_overwritten_what_already')}
-            </p>
+            <fieldset className="full st-mode">
+              <legend className="sr-only">{t('reglages.tools.restore_mode')}</legend>
+              {(['merge', 'replace'] as const).map((mode) => (
+                <label key={mode} className="checkbox-row">
+                  <input type="radio" name="restore_mode" checked={restoreMode === mode} onChange={() => setRestoreMode(mode)} />
+                  {t(mode === 'merge' ? 'reglages.tools.mode_merge' : 'reglages.tools.mode_replace')}
+                </label>
+              ))}
+            </fieldset>
+            <p className="panel-note full">{replacing ? t('reglages.tools.replace_note') : t('reglages.tools.nothing_is_overwritten_what_already')}</p>
             <div
               className={`csv-drop full${restoreDragActive ? ' active' : ''}${restoreFileName ? ' loaded' : ''}`}
               onDragOver={(event) => { event.preventDefault(); setRestoreDragActive(true); }}
@@ -485,6 +531,13 @@ export function Tools({ userId, accounts, run, runUsers }: { userId: number; acc
               <span>{restoreFileName ? <><strong>{restoreFileName}</strong>  {t('reglages.tools.key_to_change')}</> : 'Dépose le fichier JSON ici, ou touche pour parcourir'}</span>
             </div>
             <input ref={restoreFileRef} type="file" accept="application/json,.json" hidden onChange={onRestoreFile} />
+            {exportInfo && (
+              <ul className="full st-replace-plan">
+                <li>{t('reglages.tools.replace_file', { count: exportInfo.transactions, accounts: exportInfo.accounts.length, date: exportInfo.date ? new Date(exportInfo.date).toLocaleDateString(localeTag()) : '?' })}</li>
+                {bankPlan.kept.length > 0 && <li>{t('reglages.tools.replace_bank_kept', { names: bankPlan.kept.join(', ') })}</li>}
+                {bankPlan.lost.length > 0 && <li><strong>{t('reglages.tools.replace_bank_lost', { names: bankPlan.lost.join(', ') })}</strong></li>}
+              </ul>
+            )}
             <details className="full st-paste">
               <summary>{t('reglages.tools.or_paste_json')}</summary>
               <textarea
@@ -497,8 +550,8 @@ export function Tools({ userId, accounts, run, runUsers }: { userId: number; acc
             </details>
             <div className="modal-actions full">
               <button type="button" className="secondary" onClick={() => setRestoreOpen(false)}>{t('reglages.tools.cancel')}</button>
-              <button className="primary" type="button" onClick={() => void runRestore()} disabled={restoring || !restorePayload.trim()}>
-                <Upload size={16} /> {restoring ? 'Import…' : 'Restaurer'}
+              <button className={replacing ? 'primary danger' : 'primary'} type="button" onClick={() => void runRestore()} disabled={restoring || !restorePayload.trim()}>
+                <Upload size={16} /> {restoring ? 'Import…' : replacing ? t('reglages.tools.replace_action') : 'Restaurer'}
               </button>
             </div>
           </div>

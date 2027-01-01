@@ -475,6 +475,15 @@ export type BackupImportSummary = Record<
   BackupImportCounter
 >;
 
+// Remplacement des données d'un profil par celles d'un export (ADR 0015).
+export interface ProfileReplaceResult {
+  summary: BackupImportSummary;
+  /** Sauvegarde de l'état précédent, à remettre pour revenir en arrière. */
+  backup_id: number;
+  /** Comptes dont la synchro continue, et ceux à associer de nouveau. */
+  bank: { kept: string[]; unlinked: string[] };
+}
+
 // Entrée du journal d'audit (qui/quoi/quand).
 export interface AuditLogEntry {
   id: number;
@@ -997,6 +1006,7 @@ export function recurringMonthlyEquivalent(
 
 export * from './finance/index.js';
 
+export * from './accountMatch.js';
 export * from './planning.js';
 export * from './insights.js';
 export * from './csv.js';

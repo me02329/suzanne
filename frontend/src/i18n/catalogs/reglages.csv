@@ -85,7 +85,6 @@ reglages.tools.detected_columns_preview_before_confirmi,"Colonnes détectées, a
 reglages.tools.ofx_qif_statement,Relevé OFX / QIF,OFX / QIF statement
 reglages.tools.duplicates_skipped_rules_applied,"Doublons ignorés, règles appliquées","Duplicates skipped, rules applied"
 reglages.tools.restore_json_export,Restaurer un export JSON,Restore a JSON export
-reglages.tools.nothing_is_overwritten_or_duplicated,Rien n’est écrasé ni dupliqué,Nothing is overwritten or duplicated
 reglages.tools.export,Exporter,Export
 reglages.tools.full_backup,Sauvegarde complète,Full backup
 reglages.tools.everything_as_re_importable_json,"Tout, en JSON réimportable","Everything, as re-importable JSON"
@@ -293,3 +292,16 @@ reglages.backups.restore_new_name,Nom du nouveau profil,Name of the new profile
 reglages.backups.restore_new_done,Copie restaurée dans le profil « {{name}} ». Ouvre-le depuis Réglages › Profils.,Copy restored into profile “{{name}}”. Open it from Settings › Profiles.
 reglages.backups.restored_name,Copie du {{date}},Copy of {{date}}
 reglages.tools.choose_account,Choisir le compte…,Choose the account…
+reglages.tools.restore_json_hint,Compléter ce profil ou remplacer ses données,Add to this profile or replace its data
+reglages.tools.restore_mode,Que faire du fichier ?,What to do with the file?
+reglages.tools.mode_merge,Ajouter ce qui manque,Add what is missing
+reglages.tools.mode_replace,Remplacer les données de ce profil,Replace this profile’s data
+reglages.tools.replace_note,"Le profil prend exactement le contenu du fichier. Tes connexions bancaires restent, et l’état actuel est d’abord enregistré dans tes sauvegardes.","The profile takes exactly the contents of the file. Your bank connections stay, and the current state is first saved in your backups."
+reglages.tools.replace_file,"Fichier du {{date}} : {{count}} opérations, {{accounts}} comptes","File from {{date}}: {{count}} transactions, {{accounts}} accounts"
+reglages.tools.replace_bank_kept,Synchro gardée : {{names}},Sync kept: {{names}}
+reglages.tools.replace_bank_lost,"Absent du fichier, à associer de nouveau : {{names}}","Not in the file, to be linked again: {{names}}"
+reglages.tools.replace_title,Remplacer les données ?,Replace the data?
+reglages.tools.replace_confirm,"Ce que tu as modifié ou saisi à la main depuis cet export disparaîtra du profil. Tu pourras revenir en arrière depuis tes sauvegardes.","Anything you changed or entered by hand since this export will disappear from the profile. You can go back from your backups."
+reglages.tools.replace_action,Remplacer,Replace
+reglages.backups.replace,Revenir à cet état,Go back to this state
+reglages.backups.replace_confirm,"Remplacer toutes les données du profil par cette sauvegarde ? L’état actuel est d’abord enregistré, et tes connexions bancaires restent.","Replace all the profile’s data with this backup? The current state is saved first, and your bank connections stay."

@@ -245,6 +245,9 @@ Tout est dans [Données](/tools).
 - **Sauvegarde** : une par jour automatiquement, ou à la demande.
 - **Restaurer** recrée ce qui a disparu. Ce que tu as modifié depuis n'est pas
   remis comme avant : rien n'est écrasé.
+- **Remplacer les données de ce profil** (en restaurant un export) ou **Revenir
+  à cet état** (sur une sauvegarde) : le profil prend exactement ce contenu. Tes
+  connexions bancaires restent, et l'état d'avant est gardé en sauvegarde.
 - **Restaurer dans un nouveau profil** : pour retrouver tes données telles
   qu'elles étaient, sans toucher au profil actuel.
 

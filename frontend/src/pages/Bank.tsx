@@ -66,11 +66,13 @@ export function Bank({ userId, accounts, run, embedded = false }: { userId: numb
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
 
+  // Profil remplacé (ADR 0015) : les comptes ont de nouveaux numéros, les liens aussi.
+  const accountIds = accounts.map((a) => a.id).join();
   useEffect(() => {
     let cancelled = false;
     api.bank(userId).then((s) => { if (!cancelled) setStatus(s); }).catch(() => { if (!cancelled) setStatus(null); });
     return () => { cancelled = true; };
-  }, [userId, version]);
+  }, [userId, version, accountIds]);
 
   // La banque s'ouvre dans un autre onglet : quand la connexion y est créée
   // (retour sur /bank/callback), cet onglet-ci est prévenu et se met à jour.

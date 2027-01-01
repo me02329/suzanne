@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { prismaBase } from '../prisma.js';
 import { asyncHandler } from '../middleware/errors.js';
 import { createBackupSchema, idParam } from '../lib/validation.js';
+import { backupPayloadSchema } from '../lib/backup.js';
+import { replaceProfile } from '../lib/replaceProfile.js';
 import { buildExportPayload, EXPORT_ENTITIES, importPayload } from './import_export.js';
 
 export const systemRouter = Router();
@@ -76,6 +78,15 @@ systemRouter.post('/users/:user_id/backups/:id/restore', asyncHandler(async (req
   if (!backup) { res.status(404).json({ error: 'Sauvegarde introuvable' }); return; }
   const payload = JSON.parse(Buffer.from(backup.data).toString());
   res.json(await importPayload(user_id, payload));
+}));
+
+// Remet le profil exactement dans l'état de la sauvegarde (ADR 0015).
+systemRouter.post('/users/:user_id/backups/:id/replace', asyncHandler(async (req, res) => {
+  const user_id = idParam.parse(req.params.user_id);
+  const id = idParam.parse(req.params.id);
+  const backup = await prismaBase.backup.findFirst({ where: { id, user_id } });
+  if (!backup) { res.status(404).json({ error: 'Sauvegarde introuvable' }); return; }
+  res.json(await replaceProfile(user_id, backupPayloadSchema.parse(JSON.parse(Buffer.from(backup.data).toString()))));
 }));
 
 systemRouter.delete('/users/:user_id/backups/:id', asyncHandler(async (req, res) => {

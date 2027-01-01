@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Clock, DatabaseBackup, Download, Loader2, Plus, RotateCcw, Trash2, UserPlus } from 'lucide-react';
-import type { BackupImportSummary, BackupMeta } from '@suzanne/shared';
+import { Clock, DatabaseBackup, Download, History, Loader2, Plus, RotateCcw, Trash2, UserPlus } from 'lucide-react';
+import type { BackupImportSummary, BackupMeta, ProfileReplaceResult } from '@suzanne/shared';
 import { api } from '../lib/api';
-import { saveBlob, summarizeBackupImport } from '../lib/download';
+import { saveBlob, summarizeBackupImport, summarizeReplace } from '../lib/download';
 import { DataTable } from './DataTable';
 import { IconButton } from './IconButton';
 import { Panel } from './Panel';
@@ -49,6 +49,11 @@ export function BackupsPanel({ userId, run, runUsers }: { userId: number; run: R
   };
   const restore = (b: BackupMeta) => {
     void run(() => api.restoreBackup(userId, b.id), (result) => `Sauvegarde restaurée. ${summarizeBackupImport(result as BackupImportSummary)}`);
+  };
+  // Revenir exactement à cet état (une sauvegarde de l'état actuel est faite avant).
+  const replace = (b: BackupMeta) => {
+    void run(() => api.replaceFromBackup(userId, b.id), (result) => summarizeReplace(result as ProfileReplaceResult))
+      .then((ok) => { if (ok) setVersion((v) => v + 1); });
   };
   // Repartir d'une sauvegarde sans toucher au profil actuel.
   const restoreNew = async (b: BackupMeta) => {
@@ -100,6 +105,7 @@ export function BackupsPanel({ userId, run, runUsers }: { userId: number; run: R
                   <IconButton label={t('reglages.backups_panel.download')} tone="neutral" icon={<Download size={16} />} onClick={() => void download(b)} />
                   <RowMenu items={[
                     { label: 'Restaurer', icon: <RotateCcw />, confirm: 'Restaurer cette sauvegarde ? Rien n’est écrasé ni dupliqué : seules les données absentes sont recréées.', onSelect: () => restore(b) },
+                    { label: t('reglages.backups.replace'), icon: <History />, confirm: t('reglages.backups.replace_confirm'), onSelect: () => replace(b) },
                     { label: t('reglages.backups.restore_new'), icon: <UserPlus />, onSelect: () => void restoreNew(b) },
                     { label: 'Supprimer', icon: <Trash2 />, danger: true, confirm: 'Supprimer cette sauvegarde ?', onSelect: () => remove(b) },
                   ]} />
